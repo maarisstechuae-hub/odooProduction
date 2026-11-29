@@ -1,0 +1,6 @@
+Exception in thread odoo.service.cron.cron0:
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+  File "C:\Python312\Lib\threading.py", line 1075, in _bootstrap_inner

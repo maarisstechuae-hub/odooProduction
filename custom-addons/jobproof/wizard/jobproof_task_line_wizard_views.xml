@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_task_reassign_wizard_form" model="ir.ui.view">
+        <field name="name">jobproof.task.reassign.wizard.form</field>
+        <field name="model">jobproof.task.reassign.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reassign Inspection">
+                <div class="text-muted mb-3">
+                    An inspection can change hands until the inspector starts
+                    it. The new inspector is notified on the app, and the
+                    inspection leaves the previous inspector's list.
+                </div>
+                <group>
+                    <field name="task_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="job_id" invisible="1"/>
+                    <field name="inspector_id" options="{'no_create': True}"/>
+                    <field name="inspection_date"/>
+                    <field name="load_info" nolabel="1" colspan="2"
+                           class="text-info fw-bold" invisible="not load_info"/>
+                    <field name="note" placeholder="Optional - why it is being handed over"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Reassign"
+                            class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_task_reschedule_wizard_form" model="ir.ui.view">
+        <field name="name">jobproof.task.reschedule.wizard.form</field>
+        <field name="model">jobproof.task.reschedule.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Postpone Or Cancel Inspections">
+                <div class="text-muted mb-3">
+                    Only the inspections picked below change. The rest of the
+                    job carries on, and it completes once the remaining
+                    inspections are approved.
+                </div>
+                <group>
+                    <field name="action" widget="radio" options="{'horizontal': true}"/>
+                    <field name="job_id" readonly="1" invisible="not job_id"/>
+                    <field name="task_ids" widget="many2many_tags"
+                           options="{'no_create': True}"/>
+                    <field name="new_date" invisible="action != 'postpone'"
+                           required="action == 'postpone'"/>
+                    <field name="reason" placeholder="e.g. Equipment not available on site; customer asked to move the visit"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Postpone"
+                            class="btn-primary" invisible="action != 'postpone'"/>
+                    <button name="action_confirm" type="object" string="Cancel Inspections"
+                            class="btn-danger" invisible="action != 'cancel'"
+                            confirm="Cancel the selected inspections? This cannot be undone."/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- From the Inspections list: select several, then Action menu. -->
+    <record id="action_server_task_postpone" model="ir.actions.server">
+        <field name="name">Postpone</field>
+        <field name="model_id" ref="model_jobproof_task"/>
+        <field name="binding_model_id" ref="model_jobproof_task"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="groups_id" eval="[(4, ref('jobproof.group_jobproof_coordinator'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_open_postpone()</field>
+    </record>
+    <record id="action_server_task_cancel_lines" model="ir.actions.server">
+        <field name="name">Cancel Inspections</field>
+        <field name="model_id" ref="model_jobproof_task"/>
+        <field name="binding_model_id" ref="model_jobproof_task"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="groups_id" eval="[(4, ref('jobproof.group_jobproof_coordinator'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_open_cancel()</field>
+    </record>
+    <record id="action_server_task_reassign" model="ir.actions.server">
+        <field name="name">Reassign</field>
+        <field name="model_id" ref="model_jobproof_task"/>
+        <field name="binding_model_id" ref="model_jobproof_task"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="groups_id" eval="[(4, ref('jobproof.group_jobproof_coordinator'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_open_reassign()</field>
+    </record>
+
+</odoo>

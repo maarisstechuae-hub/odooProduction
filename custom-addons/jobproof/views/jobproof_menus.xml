@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Three roots, because three different people open this system for
+         three different reasons and a shared root buries each of them. -->
+
+    <!-- First app, before Discuss: JobProof users land on the dashboard. -->
+    <menuitem id="menu_operations_root" name="Inspections"
+              web_icon="jobproof,static/description/icon.png"
+              groups="jobproof.group_jobproof_inspector"
+              sequence="3"/>
+    <menuitem id="menu_ops_dashboard" name="Dashboard" parent="menu_operations_root"
+              action="action_jobproof_dashboard" sequence="1"/>
+    <menuitem id="menu_my_work" name="My Work" parent="menu_operations_root"
+              sequence="5"/>
+    <menuitem id="menu_my_tasks" name="My Inspections" parent="menu_my_work"
+              action="action_task_my" sequence="10"/>
+    <menuitem id="menu_ops_jobs" name="Jobs" parent="menu_operations_root"
+              action="action_job" sequence="20"
+              groups="jobproof.group_jobproof_coordinator"/>
+    <menuitem id="menu_ops_tasks" name="All Inspections"
+              parent="menu_operations_root" action="action_task" sequence="30"
+              groups="jobproof.group_jobproof_coordinator"/>
+    <menuitem id="menu_ops_approvals" name="Awaiting Approval"
+              parent="menu_operations_root" action="action_task_approval"
+              sequence="40" groups="jobproof.group_jobproof_manager"/>
+    <menuitem id="menu_ops_legacy_attach" name="To Attach To Old System"
+              parent="menu_operations_root" action="action_task_legacy_attach"
+              sequence="50" groups="jobproof.group_jobproof_coordinator"/>
+
+    <menuitem id="menu_masters_root" name="Masters"
+              web_icon="jobproof,static/description/icon.png"
+              groups="jobproof.group_jobproof_coordinator"
+              sequence="11"/>
+    <menuitem id="menu_masters_dashboard" name="Dashboard" parent="menu_masters_root"
+              action="action_jobproof_dashboard" sequence="1"/>
+    <menuitem id="menu_masters_customers" name="Customers"
+              parent="menu_masters_root" action="action_customer" sequence="10"/>
+    <menuitem id="menu_masters_equipment" name="Equipment"
+              parent="menu_masters_root" action="action_equipment" sequence="20"/>
+    <menuitem id="menu_masters_templates" name="Checklist &amp; Document Templates"
+              parent="menu_masters_root" sequence="30"/>
+    <menuitem id="menu_masters_checklists" name="Checklists"
+              parent="menu_masters_templates" action="action_template" sequence="10"/>
+    <menuitem id="menu_masters_document_templates" name="Document Templates"
+              parent="menu_masters_templates" action="action_document_template" sequence="20"/>
+    <menuitem id="menu_masters_inspectors" name="Mobile Users"
+              parent="menu_masters_root" action="action_mobile_users" sequence="40"/>
+    <menuitem id="menu_masters_config" name="Configuration"
+              parent="menu_masters_root" sequence="90"/>
+    <menuitem id="menu_masters_categories" name="Equipment Categories"
+              parent="menu_masters_config" action="action_equipment_category"
+              sequence="10"/>
+    <menuitem id="menu_masters_import" name="Import Masters"
+              parent="menu_masters_config" action="action_import_wizard"
+              sequence="20"/>
+    <menuitem id="menu_masters_issued_checklists" name="Issued Checklists"
+              parent="menu_masters_config" action="action_issued_checklist"
+              sequence="30"/>
+
+    <menuitem id="menu_management_root" name="Management"
+              web_icon="jobproof,static/description/icon.png"
+              groups="jobproof.group_jobproof_manager,jobproof.group_jobproof_management"
+              sequence="12"/>
+    <menuitem id="menu_mgmt_dashboard" name="Dashboard" parent="menu_management_root"
+              action="action_jobproof_dashboard" sequence="1"/>
+    <menuitem id="menu_mgmt_dashboard_equipment" name="Equipment Checklist Dashboard"
+              parent="menu_management_root" action="action_jobproof_dashboard_equipment"
+              sequence="2"/>
+    <menuitem id="menu_mgmt_dashboard_operator" name="Operator Checklist Dashboard"
+              parent="menu_management_root" action="action_jobproof_dashboard_operator"
+              sequence="3"/>
+    <menuitem id="menu_mgmt_approvals" name="Approvals"
+              parent="menu_management_root" action="action_task_approval"
+              sequence="5" groups="jobproof.group_jobproof_manager"/>
+    <menuitem id="menu_mgmt_status" name="Inspector Status"
+              parent="menu_management_root" action="action_inspector_status"
+              sequence="10"/>
+    <menuitem id="menu_mgmt_jobs" name="All Jobs" parent="menu_management_root"
+              action="action_job" sequence="20"/>
+    <menuitem id="menu_mgmt_analysis" name="Inspection Analysis"
+              parent="menu_management_root" action="action_task_analysis"
+              sequence="30"/>
+
+</odoo>

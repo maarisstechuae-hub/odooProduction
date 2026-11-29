@@ -1,0 +1,72 @@
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron0:
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron0:
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\mani\Desktop\jobproof\odoo\odoo18\odoo\service\server.py", line 560, in target
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+Exception in thread odoo.service.cron.cron1:
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread Exception in thread odoo.service.cron.cron1:
+odoo.service.cron.cron0:
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+<string>:38: (ERROR/3) Unexpected indentation.
+<string>:43: (WARNING/2) Block quote ends without a blank line; unexpected unindent.
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+Exception in thread odoo.service.cron.cron1:
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron1:
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+Exception in thread odoo.service.cron.cron1:
+Exception in thread odoo.service.cron.cron0:
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner
+  File "C:\Users\mani\AppData\Local\Programs\Python\Python312\Lib\threading.py", line 1075, in _bootstrap_inner

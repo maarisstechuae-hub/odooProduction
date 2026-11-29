@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_job_list" model="ir.ui.view">
+        <field name="name">jobproof.job.list</field>
+        <field name="model">jobproof.job</field>
+        <field name="arch" type="xml">
+            <list string="Jobs" decoration-muted="state == 'cancelled'"
+                  decoration-success="state == 'done'"
+                  decoration-warning="state == 'to_approve'">
+                <field name="name"/>
+                <field name="legacy_number" string="Old Job No."/>
+                <field name="partner_id"/>
+                <field name="location" optional="show"/>
+                <field name="first_inspection_date"/>
+                <field name="coordinator_id" optional="show"/>
+                <field name="task_count" string="Inspections"/>
+                <field name="task_done_count" string="Approved"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-warning="state == 'to_approve'"
+                       decoration-info="state in ('assigned','in_progress')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_job_form" model="ir.ui.view">
+        <field name="name">jobproof.job.form</field>
+        <field name="model">jobproof.job</field>
+        <field name="arch" type="xml">
+            <form string="Job">
+                <header>
+                    <button name="action_confirm" type="object" string="Release To Inspectors"
+                            class="btn-primary" invisible="state != 'draft'"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_add_equipment" type="object"
+                            string="Add Equipment" icon="fa-plus"
+                            invisible="state in ('done','cancelled')"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_open_postpone" type="object"
+                            string="Postpone Inspections" icon="fa-calendar"
+                            invisible="state in ('draft','done','cancelled')"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_open_cancel_lines" type="object"
+                            string="Cancel Inspections" icon="fa-ban"
+                            invisible="state in ('draft','done','cancelled')"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_cancel" type="object" string="Cancel Job"
+                            invisible="state in ('done','cancelled')"
+                            confirm="This cancels every inspection on the job that has not been approved. Continue?"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_reset_draft" type="object" string="Back To Draft"
+                            invisible="state != 'cancelled'"
+                            groups="jobproof.group_jobproof_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,assigned,in_progress,to_approve,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_tasks" type="object"
+                                class="oe_stat_button" icon="fa-tasks">
+                            <field name="task_count" widget="statinfo"
+                                   string="Inspections"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                        <label for="legacy_number" class="oe_edit_only"/>
+                        <h3>
+                            <field name="legacy_number"
+                                   placeholder="Old system job no., e.g. JO40773"
+                                   readonly="state != 'draft'"/>
+                        </h3>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"
+                                   domain="[('jobproof_is_customer', '=', True)]"
+                                   options="{'no_quick_create': True}"
+                                   readonly="state not in ('draft','assigned')"/>
+                            <field name="location"/>
+                            <field name="contact_name"/>
+                            <field name="contact_phone"/>
+                        </group>
+                        <group>
+                            <field name="coordinator_id"/>
+                            <field name="first_inspection_date"/>
+                            <field name="task_done_count" string="Approved"/>
+                            <field name="task_pending_count" string="Outstanding"/>
+                            <field name="progress" widget="progressbar"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Inspections" name="tasks">
+                            <field name="task_ids" context="{'default_job_id': id, 'jobproof_from_job': True}">
+                                <list decoration-success="state == 'approved'"
+                                      decoration-warning="state == 'submitted'"
+                                      decoration-danger="state == 'rejected'"
+                                      decoration-muted="state == 'cancelled'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name" readonly="1" width="135px"/>
+                                    <field name="equipment_id"
+                                           options="{'no_quick_create': True}"/>
+                                    <field name="checklist_type" optional="show"/>
+                                    <field name="template_id"
+                                           options="{'no_quick_create': True}"/>
+                                    <field name="inspector_id"
+                                           options="{'no_quick_create': True}"/>
+                                    <field name="inspection_date" string="Date of Inspection"/>
+                                    <field name="original_date" string="Originally" optional="show"
+                                           invisible="not postponed_count"/>
+                                    <field name="postponed_count" column_invisible="True"/>
+                                    <field name="answered_count" optional="hide"/>
+                                    <field name="result" optional="show" widget="badge"
+                                           decoration-success="result == 'pass'"
+                                           decoration-danger="result == 'fail'"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'approved'"
+                                           decoration-warning="state == 'submitted'"
+                                           decoration-danger="state == 'rejected'"/>
+                                    <button name="action_open_reassign" type="object"
+                                            icon="fa-exchange" title="Reassign"
+                                            invisible="state != 'assigned'"
+                                            groups="jobproof.group_jobproof_coordinator"/>
+                                    <button name="action_open_postpone" type="object"
+                                            icon="fa-calendar" title="Postpone"
+                                            invisible="state not in ('assigned','in_progress','rejected')"
+                                            groups="jobproof.group_jobproof_coordinator"/>
+                                    <button name="action_open_cancel" type="object"
+                                            icon="fa-ban" title="Cancel"
+                                            invisible="state not in ('assigned','in_progress','rejected')"
+                                            groups="jobproof.group_jobproof_coordinator"/>
+                                </list>
+                            </field>
+                            <div class="text-muted mt-2" style="font-size:12px;">
+                                Each row is numbered under this job
+                                (<strong>CL-0000001/001</strong>) and can go to
+                                a different inspector. Use <strong>Add Equipment</strong>
+                                to bring several across at once.
+                            </div>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" nolabel="1"
+                                   placeholder="Access arrangements, site induction, anything the inspector needs..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_job_search" model="ir.ui.view">
+        <field name="name">jobproof.job.search</field>
+        <field name="model">jobproof.job</field>
+        <field name="arch" type="xml">
+            <search string="Jobs">
+                <field name="name"/>
+                <field name="legacy_number" string="Old Job No."/>
+                <field name="partner_id"/>
+                <field name="location"/>
+                <field name="inspector_ids" string="Inspector"/>
+                <filter name="f_open" string="Open"
+                        domain="[('state', 'in', ('draft','assigned','in_progress','to_approve'))]"/>
+                <filter name="f_to_approve" string="Awaiting Approval"
+                        domain="[('state', '=', 'to_approve')]"/>
+                <filter name="f_done" string="Completed"
+                        domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="f_mine" string="My Jobs"
+                        domain="[('coordinator_id', '=', uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="g_partner" string="Customer"
+                            context="{'group_by': 'partner_id'}"/>
+                    <filter name="g_coordinator" string="Coordinator"
+                            context="{'group_by': 'coordinator_id'}"/>
+                    <filter name="g_date" string="Requested For"
+                            context="{'group_by': 'first_inspection_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_job" model="ir.actions.act_window">
+        <field name="name">Jobs</field>
+        <field name="res_model">jobproof.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_f_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Bring across your first job</p>
+            <p>Type the job number from the old system, pick the customer, then
+               add one inspection per piece of equipment and name who does each.</p>
+        </field>
+    </record>
+
+</odoo>

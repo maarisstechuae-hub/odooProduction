@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The inspector as the phone app sees them: credentials, signature and
+         session, without the full HR employee form around it. -->
+
+    <record id="view_mobile_user_wizard_form" model="ir.ui.view">
+        <field name="name">jobproof.mobile.user.wizard.form</field>
+        <field name="model">jobproof.mobile.user.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Mobile User">
+                <p class="text-muted">Pick the inspector from the employee master.
+                    Their app username defaults to their Odoo login or work email.</p>
+                <group>
+                    <field name="employee_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="login" placeholder="e.g. jsmith or name@company.com"/>
+                    <field name="has_user" invisible="1"/>
+                    <field name="password" password="True" required="not has_user"/>
+                    <div colspan="2" class="text-muted small" invisible="not has_user">
+                        This employee has an Odoo user: they can sign in with that
+                        password, so an app password is optional.
+                    </div>
+                    <field name="code" placeholder="e.g. INS-014"/>
+                    <field name="mobile_phone"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Add Mobile User"
+                            class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mobile_user_wizard" model="ir.actions.act_window">
+        <field name="name">Add Mobile User</field>
+        <field name="res_model">jobproof.mobile.user.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_mobile_user_list" model="ir.ui.view">
+        <field name="name">hr.employee.jobproof.mobile.list</field>
+        <field name="model">hr.employee</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Mobile Users" decoration-muted="not jobproof_login" create="0">
+                <header>
+                    <button name="%(jobproof.action_mobile_user_wizard)d" type="action"
+                            string="Add Mobile User" class="btn-primary" display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="jobproof_code" optional="show"/>
+                <field name="jobproof_login"/>
+                <field name="jobproof_password_set" string="Password Set" optional="show"/>
+                <field name="user_id" string="Odoo User" optional="show"/>
+                <field name="job_title" optional="hide"/>
+                <field name="mobile_phone" optional="show"/>
+                <field name="jobproof_last_login" optional="show"/>
+                <field name="jobproof_token_expiry" optional="hide"/>
+                <field name="task_open_count" string="Open"/>
+                <field name="task_done_count" string="Approved" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mobile_user_form" model="ir.ui.view">
+        <field name="name">hr.employee.jobproof.mobile.form</field>
+        <field name="model">hr.employee</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form string="Mobile User" create="0">
+                <header>
+                    <button name="action_revoke_token" type="object"
+                            string="Revoke App Session"
+                            invisible="not jobproof_token_expiry"
+                            confirm="This signs the inspector out of the app. Continue?"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_jobproof_tasks" type="object"
+                                class="oe_stat_button" icon="fa-clipboard">
+                            <field name="task_open_count" widget="statinfo"
+                                   string="Open"/>
+                        </button>
+                        <button name="action_view_jobproof_tasks" type="object"
+                                class="oe_stat_button" icon="fa-check-circle">
+                            <field name="task_done_count" widget="statinfo"
+                                   string="Approved"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived"
+                            bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                        <field name="job_title" placeholder="e.g. Lifting Equipment Inspector"/>
+                    </div>
+                    <group>
+                        <group string="App Credentials">
+                            <field name="jobproof_login" placeholder="e.g. jsmith"
+                                   required="1"/>
+                            <field name="jobproof_password" password="True"
+                                   placeholder="Type a new password to reset it"/>
+                            <field name="jobproof_password_set" invisible="1"/>
+                            <label for="jobproof_password_changed" string="Password Status"/>
+                            <div>
+                                <span invisible="not jobproof_password_set" class="text-success fw-bold">
+                                    Set <field name="jobproof_password_changed" readonly="1" class="oe_inline"/>
+                                </span>
+                                <span invisible="jobproof_password_set" class="text-muted">Not set</span>
+                            </div>
+                            <field name="jobproof_code" placeholder="e.g. INS-014"/>
+                            <field name="user_id" string="Odoo User" readonly="1"/>
+                        </group>
+                        <div class="col-12 text-muted small mb-3">
+                            The username is not case-sensitive. Passwords are stored
+                            encrypted, like Odoo passwords, so they cannot be shown
+                            again: type a new one above to reset it.
+                            <span invisible="not user_id">This inspector can also sign
+                            in to the app and the web workspace
+                            (siteproof.maariss.com/jobproof) with their Odoo login and
+                            password.</span>
+                        </div>
+                        <group string="Contact">
+                            <field name="mobile_phone"/>
+                            <field name="work_email"/>
+                            <field name="active" widget="boolean_toggle"/>
+                            <field name="jobproof_is_inspector" invisible="1"/>
+                        </group>
+                        <group string="App Session">
+                            <field name="jobproof_last_login" readonly="1"/>
+                            <field name="jobproof_token_expiry" readonly="1"/>
+                        </group>
+                    </group>
+                    <separator string="Signature"/>
+                    <div class="text-muted mb-2" style="font-size:12px;">
+                        Applied to every certificate this inspector submits, so
+                        it is drawn once rather than on every job.
+                    </div>
+                    <field name="jobproof_signature" widget="image" nolabel="1"
+                           options="{'size': [320, 150]}"/>
+                </sheet>
+                <!-- No chatter: the employee's activities are HR-officer only,
+                     and coordinators work this screen. -->
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mobile_user_search" model="ir.ui.view">
+        <field name="name">hr.employee.jobproof.mobile.search</field>
+        <field name="model">hr.employee</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search string="Mobile Users">
+                <field name="name"/>
+                <field name="jobproof_login"/>
+                <field name="jobproof_code"/>
+                <filter name="f_never" string="Never Logged In"
+                        domain="[('jobproof_last_login', '=', False)]"/>
+                <filter name="f_no_login" string="No App Username"
+                        domain="[('jobproof_login', '=', False)]"/>
+                <filter name="f_no_signature" string="No Signature"
+                        domain="[('jobproof_signature', '=', False)]"/>
+                <separator/>
+                <filter name="f_archived" string="Archived"
+                        domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mobile_users" model="ir.actions.act_window">
+        <field name="name">Mobile Users</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_mobile_user_search"/>
+        <field name="domain">[('jobproof_is_inspector', '=', True)]</field>
+        <field name="context">{'default_jobproof_is_inspector': True}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_mobile_user_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_mobile_user_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first mobile user</p>
+            <p>Click <b>Add Mobile User</b> and pick the inspector from the
+               employee master, then set their app username and password.</p>
+        </field>
+    </record>
+
+</odoo>

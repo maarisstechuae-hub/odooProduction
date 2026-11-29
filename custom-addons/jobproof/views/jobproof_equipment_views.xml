@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_equipment_list" model="ir.ui.view">
+        <field name="name">jobproof.equipment.list</field>
+        <field name="model">jobproof.equipment</field>
+        <field name="arch" type="xml">
+            <list string="Equipment">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="partner_id"/>
+                <field name="serial_number" optional="show"/>
+                <field name="manufacturer" optional="hide"/>
+                <field name="capacity" optional="show"/>
+                <field name="location" optional="hide"/>
+                <field name="effective_checklist_id" optional="show"
+                       decoration-danger="not effective_checklist_id"/>
+                <field name="last_inspected_on" optional="show"/>
+                <field name="task_count" string="Inspections"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_equipment_form" model="ir.ui.view">
+        <field name="name">jobproof.equipment.form</field>
+        <field name="model">jobproof.equipment</field>
+        <field name="arch" type="xml">
+            <form string="Equipment">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_tasks" type="object"
+                                class="oe_stat_button" icon="fa-history">
+                            <field name="task_count" widget="statinfo"
+                                   string="Inspections"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived"
+                            bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Toyota 2.5t Counterbalance"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code" placeholder="FL-0142"/>
+                            <field name="category_id"
+                                   options="{'no_quick_create': True}"/>
+                            <field name="partner_id"
+                                   options="{'no_quick_create': True}"/>
+                            <field name="location"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                            <field name="manufacturer"/>
+                            <field name="model_name"/>
+                            <field name="serial_number"/>
+                            <field name="year_of_manufacture"/>
+                            <field name="capacity"/>
+                        </group>
+                        <group string="Inspection">
+                            <field name="checklist_template_id"
+                                   options="{'no_quick_create': True}"
+                                   placeholder="Leave empty to use the category default"/>
+                            <field name="effective_checklist_id" readonly="1"/>
+                            <field name="last_inspected_on" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="effective_checklist_id">
+                        No checklist applies to this equipment. Set one here or
+                        on its category, or each inspection will need one picked
+                        by hand before the job can be released.
+                    </div>
+                    <field name="notes" placeholder="Anything an inspector should know before arriving..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_equipment_search" model="ir.ui.view">
+        <field name="name">jobproof.equipment.search</field>
+        <field name="model">jobproof.equipment</field>
+        <field name="arch" type="xml">
+            <search string="Equipment">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="serial_number"/>
+                <field name="partner_id"/>
+                <field name="category_id"/>
+                <filter name="f_never" string="Never Inspected"
+                        domain="[('last_inspected_on', '=', False)]"/>
+                <filter name="f_no_checklist" string="No Checklist"
+                        domain="[('checklist_template_id', '=', False),
+                                 ('category_id.checklist_template_id', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_category" string="Category"
+                            context="{'group_by': 'category_id'}"/>
+                    <filter name="g_partner" string="Customer"
+                            context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_equipment_category_list" model="ir.ui.view">
+        <field name="name">jobproof.equipment.category.list</field>
+        <field name="model">jobproof.equipment.category</field>
+        <field name="arch" type="xml">
+            <list string="Categories" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="checklist_template_id"
+                       options="{'no_quick_create': True}"
+                       decoration-danger="not checklist_template_id"/>
+                <field name="equipment_count" string="Items"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_partner_form_jobproof" model="ir.ui.view">
+        <field name="name">res.partner.form.jobproof</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_jobproof_equipment" type="object"
+                        class="oe_stat_button" icon="fa-wrench"
+                        invisible="jobproof_equipment_count == 0"
+                        groups="jobproof.group_jobproof_inspector">
+                    <field name="jobproof_equipment_count" widget="statinfo"
+                           string="Equipment"/>
+                </button>
+            </xpath>
+            <field name="vat" position="after">
+                <field name="jobproof_is_customer"
+                       groups="jobproof.group_jobproof_coordinator"/>
+                <field name="jobproof_account_code"
+                       invisible="not jobproof_is_customer"
+                       groups="jobproof.group_jobproof_coordinator"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_equipment" model="ir.actions.act_window">
+        <field name="name">Equipment</field>
+        <field name="res_model">jobproof.equipment</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first equipment</p>
+            <p>The same crane is inspected every year. Record it once here and
+               every job card picks it up with its serial, capacity and owner
+               already filled in. Use <b>Import</b> to bring the master across
+               from the old system.</p>
+        </field>
+    </record>
+
+    <record id="action_equipment_category" model="ir.actions.act_window">
+        <field name="name">Equipment Categories</field>
+        <field name="res_model">jobproof.equipment.category</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="action_customer" model="ir.actions.act_window">
+        <field name="name">Customers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('jobproof_is_customer', '=', True)]</field>
+        <field name="context">{'default_jobproof_is_customer': True, 'default_company_type': 'company'}</field>
+    </record>
+
+</odoo>

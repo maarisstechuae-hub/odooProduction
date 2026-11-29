@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Odoo: Run & Debug",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/odoo18/odoo-bin",
+      "args": [
+        "-c", "${workspaceFolder}/odoo.conf",
+        "-u", "jobproof",
+        "--dev=all"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    }
+  ]
+}

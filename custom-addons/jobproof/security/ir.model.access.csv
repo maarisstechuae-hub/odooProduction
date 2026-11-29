@@ -1,0 +1,44 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+acc_equipment_cat_insp,equipment.category inspector,model_jobproof_equipment_category,jobproof.group_jobproof_inspector,1,0,0,0
+acc_equipment_cat_coord,equipment.category coordinator,model_jobproof_equipment_category,jobproof.group_jobproof_coordinator,1,1,1,0
+acc_equipment_cat_mgr,equipment.category manager,model_jobproof_equipment_category,jobproof.group_jobproof_manager,1,1,1,1
+acc_equipment_cat_mgmt,equipment.category management,model_jobproof_equipment_category,jobproof.group_jobproof_management,1,0,0,0
+acc_equipment_insp,equipment inspector,model_jobproof_equipment,jobproof.group_jobproof_inspector,1,0,0,0
+acc_equipment_coord,equipment coordinator,model_jobproof_equipment,jobproof.group_jobproof_coordinator,1,1,1,0
+acc_equipment_mgr,equipment manager,model_jobproof_equipment,jobproof.group_jobproof_manager,1,1,1,1
+acc_equipment_mgmt,equipment management,model_jobproof_equipment,jobproof.group_jobproof_management,1,0,0,0
+acc_template_insp,checklist.template inspector,model_jobproof_checklist_template,jobproof.group_jobproof_inspector,1,0,0,0
+acc_template_coord,checklist.template coordinator,model_jobproof_checklist_template,jobproof.group_jobproof_coordinator,1,1,1,0
+acc_template_mgr,checklist.template manager,model_jobproof_checklist_template,jobproof.group_jobproof_manager,1,1,1,1
+acc_template_mgmt,checklist.template management,model_jobproof_checklist_template,jobproof.group_jobproof_management,1,0,0,0
+acc_section_insp,checklist.section inspector,model_jobproof_checklist_section,jobproof.group_jobproof_inspector,1,0,0,0
+acc_section_coord,checklist.section coordinator,model_jobproof_checklist_section,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_section_mgmt,checklist.section management,model_jobproof_checklist_section,jobproof.group_jobproof_management,1,0,0,0
+acc_question_insp,checklist.question inspector,model_jobproof_checklist_question,jobproof.group_jobproof_inspector,1,0,0,0
+acc_question_coord,checklist.question coordinator,model_jobproof_checklist_question,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_question_mgmt,checklist.question management,model_jobproof_checklist_question,jobproof.group_jobproof_management,1,0,0,0
+acc_job_insp,job inspector,model_jobproof_job,jobproof.group_jobproof_inspector,1,0,0,0
+acc_job_coord,job coordinator,model_jobproof_job,jobproof.group_jobproof_coordinator,1,1,1,0
+acc_job_mgr,job manager,model_jobproof_job,jobproof.group_jobproof_manager,1,1,1,1
+acc_job_mgmt,job management,model_jobproof_job,jobproof.group_jobproof_management,1,0,0,0
+acc_task_insp,task inspector,model_jobproof_task,jobproof.group_jobproof_inspector,1,1,0,0
+acc_task_coord,task coordinator,model_jobproof_task,jobproof.group_jobproof_coordinator,1,1,1,0
+acc_task_mgr,task manager,model_jobproof_task,jobproof.group_jobproof_manager,1,1,1,1
+acc_task_mgmt,task management,model_jobproof_task,jobproof.group_jobproof_management,1,0,0,0
+acc_answer_insp,answer inspector,model_jobproof_answer,jobproof.group_jobproof_inspector,1,1,1,0
+acc_answer_coord,answer coordinator,model_jobproof_answer,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_answer_mgmt,answer management,model_jobproof_answer,jobproof.group_jobproof_management,1,0,0,0
+acc_add_equip_wiz,add.equipment.wizard,model_jobproof_add_equipment_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_reject_wiz,reject.wizard,model_jobproof_reject_wizard,jobproof.group_jobproof_manager,1,1,1,1
+acc_import_wiz,import.wizard,model_jobproof_import_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_status_coord,inspector.status coordinator,model_jobproof_inspector_status,jobproof.group_jobproof_coordinator,1,0,0,0
+acc_status_mgmt,inspector.status management,model_jobproof_inspector_status,jobproof.group_jobproof_management,1,0,0,0
+acc_employee_coord,hr.employee coordinator,hr.model_hr_employee,jobproof.group_jobproof_coordinator,1,1,1,0
+acc_resource_coord,resource.resource coordinator,resource.model_resource_resource,jobproof.group_jobproof_coordinator,1,1,1,0
+acc_doc_template_coord,document.template coordinator,model_jobproof_document_template,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_doc_template_mgmt,document.template management,model_jobproof_document_template,jobproof.group_jobproof_management,1,0,0,0
+acc_doc_placeholder_coord,document.placeholder coordinator,model_jobproof_document_placeholder,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_doc_placeholder_mgmt,document.placeholder management,model_jobproof_document_placeholder,jobproof.group_jobproof_management,1,0,0,0
+acc_mobile_user_wiz,mobile.user.wizard,model_jobproof_mobile_user_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_reassign_wiz,task.reassign.wizard,model_jobproof_task_reassign_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_reschedule_wiz,task.reschedule.wizard,model_jobproof_task_reschedule_wizard,jobproof.group_jobproof_coordinator,1,1,1,1

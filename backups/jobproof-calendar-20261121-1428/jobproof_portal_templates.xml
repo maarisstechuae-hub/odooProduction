@@ -1,0 +1,547 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- The inspector's browser workspace: the same tabs, lists and checklist
+         as the phone app, for a keyboard and a bigger screen. -->
+
+    <template id="portal_layout" name="SiteProof Workspace">
+        <t t-call="web.frontend_layout">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <div class="o_jp_ws">
+                <header class="o_jp_ws_bar">
+                    <div class="o_jp_ws_bar_in">
+                        <a href="/jobproof/tasks" class="o_jp_ws_brand">
+                            <img src="/jobproof/static/src/img/siteproof_logo.png"
+                                 alt="" class="o_jp_ws_logo"/>
+                            <span>
+                                <b>SiteProof</b>
+                                <small>Field Inspection Platform</small>
+                            </span>
+                        </a>
+                        <div class="flex-grow-1"/>
+                        <t t-if="inspector">
+                            <a href="/jobproof/profile" class="o_jp_ws_who">
+                                <span class="o_jp_ws_avatar" t-out="(inspector.name or '?')[:1]"/>
+                                <span class="d-none d-sm-inline" t-out="inspector.name"/>
+                            </a>
+                        </t>
+                    </div>
+                    <nav t-if="inspector" class="o_jp_ws_tabs">
+                        <a href="/jobproof/tasks" t-att-class="tab == 'jobs' and 'active' or None">
+                            <i class="fa fa-calendar"/> Jobs
+                        </a>
+                        <a href="/jobproof/todo" t-att-class="tab == 'todo' and 'active' or None">
+                            <i class="fa fa-list-ul"/> To Do
+                            <span t-if="counts and counts['todo']" class="o_jp_ws_count" t-out="counts['todo']"/>
+                        </a>
+                        <a href="/jobproof/drafts" t-att-class="tab == 'drafts' and 'active' or None">
+                            <i class="fa fa-pencil-square-o"/> Drafts
+                            <span t-if="counts and counts['drafts']" class="o_jp_ws_count" t-out="counts['drafts']"/>
+                        </a>
+                        <a href="/jobproof/history" t-att-class="tab == 'history' and 'active' or None">
+                            <i class="fa fa-history"/> History
+                        </a>
+                        <a href="/jobproof/profile" t-att-class="tab == 'profile' and 'active' or None">
+                            <i class="fa fa-user-o"/> Profile
+                        </a>
+                    </nav>
+                </header>
+                <main class="o_jp_ws_page"><t t-out="0"/></main>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_login" name="SiteProof Sign In">
+        <t t-call="web.frontend_layout">
+            <t t-set="title">SiteProof Sign In</t>
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <div class="o_jp_ws o_jp_ws_login_wrap">
+                <div class="o_jp_ws_login">
+                    <div class="o_jp_ws_login_brand">
+                        <img src="/jobproof/static/src/img/siteproof_logo.png" alt=""
+                             class="o_jp_ws_logo o_jp_ws_logo--lg"/>
+                        <h1>SiteProof</h1>
+                        <p>Field Inspection Platform</p>
+                    </div>
+                    <div class="o_jp_ws_card">
+                        <div t-if="error" class="o_jp_ws_alert o_jp_ws_bad">
+                            <t t-out="error"/>
+                        </div>
+                        <form action="/jobproof/login" method="post">
+                            <input type="hidden" name="csrf_token"
+                                   t-att-value="request.csrf_token()"/>
+                            <label class="o_jp_ws_label" for="login">Username</label>
+                            <input class="o_jp_ws_input" id="login" name="login"
+                                   type="text" autocapitalize="none" autocomplete="username"
+                                   t-att-value="login or ''" required="required"/>
+                            <label class="o_jp_ws_label" for="password">Password</label>
+                            <input class="o_jp_ws_input" id="password" name="password"
+                                   type="password" autocomplete="current-password"
+                                   required="required"/>
+                            <button type="submit" class="o_jp_ws_btn o_jp_ws_btn--block">Sign in</button>
+                        </form>
+                    </div>
+                    <p class="o_jp_ws_foot">
+                        Use the same username and password as the SiteProof app on your phone.
+                    </p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- One inspection as a card, wherever it is listed. -->
+    <template id="portal_task_card" name="SiteProof Inspection Card">
+        <a t-attf-href="/jobproof/task/#{task.id}" t-attf-class="o_jp_ws_task o_jp_ws_task--#{task.state}">
+            <div class="o_jp_ws_task_main">
+                <div class="o_jp_ws_task_top">
+                    <span class="o_jp_ws_task_no" t-out="task.name"/>
+                    <span class="o_jp_ws_task_old">Old job <t t-out="task.legacy_number"/></span>
+                </div>
+                <div class="o_jp_ws_task_title" t-out="task.equipment_id.display_name"/>
+                <div class="o_jp_ws_task_meta">
+                    <span><i class="fa fa-building-o"/> <t t-out="task.job_id.partner_id.name"/></span>
+                    <span t-if="task.location or task.job_id.location">
+                        <i class="fa fa-map-marker"/> <t t-out="task.location or task.job_id.location"/>
+                    </span>
+                    <span t-if="task.inspection_date">
+                        <i class="fa fa-calendar-o"/> <t t-out="task.inspection_date" t-options="{'widget': 'date'}"/>
+                    </span>
+                </div>
+                <div t-if="task.state == 'in_progress'" class="o_jp_ws_progress">
+                    <div t-attf-style="width: #{'%d' % (100 * task.answered_count / (task.question_count or 1))}%"/>
+                </div>
+            </div>
+            <div class="o_jp_ws_task_status">
+                <t t-if="task.state == 'assigned'"><i class="fa fa-play-circle"/> Tap to start the inspection</t>
+                <t t-elif="task.state == 'in_progress'"><i class="fa fa-pencil"/> Draft · <t t-out="task.answered_count"/>/<t t-out="task.question_count"/> answered</t>
+                <t t-elif="task.state == 'rejected'"><i class="fa fa-undo"/> Returned for correction</t>
+                <t t-elif="task.state == 'submitted'"><i class="fa fa-hourglass-half"/> Awaiting verification</t>
+                <t t-elif="task.state == 'approved'"><i class="fa fa-file-pdf-o"/> Certificate available</t>
+            </div>
+        </a>
+    </template>
+
+    <template id="portal_jobs" name="SiteProof Jobs">
+        <t t-call="jobproof.portal_layout">
+            <t t-set="title">Jobs</t>
+            <div t-if="submitted" class="o_jp_ws_alert o_jp_ws_ok">
+                <b>Submitted.</b> <t t-out="submitted.name"/> was received and now goes for
+                verification.
+            </div>
+            <div class="o_jp_ws_hello">
+                <h2 class="o_jp_ws_h2">
+                    <t t-out="greeting"/>, <t t-out="inspector.name.split(' ')[0]"/>
+                </h2>
+                <p class="o_jp_ws_sub">
+                    <b t-out="waiting_on_me"/> inspection(s) waiting on you.
+                </p>
+            </div>
+
+            <div class="o_jp_ws_days">
+                <t t-foreach="days" t-as="d">
+                    <a t-attf-href="/jobproof/tasks?day=#{d['date']}"
+                       t-attf-class="o_jp_ws_day #{d['date'] == selected and 'active' or ''} #{d['today'] and 'today' or ''}">
+                        <small t-out="d['date'].strftime('%a')"/>
+                        <b t-out="d['date'].day"/>
+                        <span t-attf-class="o_jp_ws_dot #{d['count'] and 'on' or ''}"/>
+                    </a>
+                </t>
+            </div>
+
+            <div t-if="overdue and selected == today" class="o_jp_ws_section o_jp_ws_section--bad">
+                Overdue
+            </div>
+            <t t-if="selected == today" t-foreach="overdue" t-as="task">
+                <t t-call="jobproof.portal_task_card"/>
+            </t>
+
+            <div class="o_jp_ws_section">
+                <t t-if="selected == today">Today</t>
+                <t t-else="" t-out="selected" t-options="{'widget': 'date', 'format': 'EEEE, d MMMM'}"/>
+            </div>
+            <t t-foreach="on_day" t-as="task">
+                <t t-call="jobproof.portal_task_card"/>
+            </t>
+            <div t-if="not on_day" class="o_jp_ws_empty">
+                <i class="fa fa-calendar-check-o"/>
+                <span>No inspections on this day.</span>
+            </div>
+
+            <t t-if="undated">
+                <div class="o_jp_ws_section">Any time</div>
+                <p class="o_jp_ws_sub"><t t-out="len(undated)"/> waiting on a date from the office.</p>
+                <t t-foreach="undated" t-as="task">
+                    <t t-call="jobproof.portal_task_card"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_list" name="SiteProof Inspection List">
+        <t t-call="jobproof.portal_layout">
+            <t t-set="title" t-value="heading"/>
+            <h2 class="o_jp_ws_h2" t-out="heading"/>
+            <p class="o_jp_ws_sub" t-out="intro"/>
+            <t t-foreach="items" t-as="task">
+                <t t-call="jobproof.portal_task_card"/>
+            </t>
+            <div t-if="not items" class="o_jp_ws_empty">
+                <i class="fa fa-inbox"/>
+                <span t-out="empty"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_task_detail" name="SiteProof Inspection">
+        <t t-call="jobproof.portal_layout">
+            <t t-set="title" t-value="task.name"/>
+            <a class="o_jp_ws_back" href="javascript:history.back()">&#8592; Back</a>
+            <div t-if="error" class="o_jp_ws_alert o_jp_ws_bad" t-out="error"/>
+            <div class="o_jp_ws_card o_jp_ws_detail">
+                <div class="o_jp_ws_detail_head">
+                    <div>
+                        <div class="o_jp_ws_task_no" t-out="task.name"/>
+                        <h2 class="o_jp_ws_h2" t-out="task.equipment_id.display_name"/>
+                        <p class="o_jp_ws_sub" t-out="task.template_id.title"/>
+                    </div>
+                    <span t-attf-class="o_jp_ws_state o_jp_ws_state--#{task.state}">
+                        <span t-field="task.state"/>
+                    </span>
+                </div>
+                <div t-if="task.state == 'rejected'" class="o_jp_ws_alert o_jp_ws_warn">
+                    <b>Returned for correction.</b> <t t-out="task.rejection_reason"/>
+                </div>
+                <dl class="o_jp_ws_facts">
+                    <dt>Job</dt><dd><t t-out="task.job_id.name"/> · old system <b t-out="task.legacy_number"/></dd>
+                    <dt>Customer</dt><dd t-out="task.job_id.partner_id.name"/>
+                    <dt>Location</dt><dd t-out="task.location or task.job_id.location or '-'"/>
+                    <dt>Date of inspection</dt>
+                    <dd><t t-if="task.inspection_date" t-out="task.inspection_date" t-options="{'widget': 'date'}"/><t t-else="">Any time</t></dd>
+                    <t t-if="task.job_id.contact_name or task.job_id.contact_phone">
+                        <dt>Site contact</dt>
+                        <dd><t t-out="task.job_id.contact_name"/>
+                            <a t-if="task.job_id.contact_phone" t-attf-href="tel:#{task.job_id.contact_phone}" t-out="task.job_id.contact_phone"/></dd>
+                    </t>
+                    <t t-if="task.equipment_id.serial_number">
+                        <dt>Serial</dt><dd t-out="task.equipment_id.serial_number"/>
+                    </t>
+                    <t t-if="task.checklist_type == 'operator'">
+                        <dt>Operator</dt><dd t-out="task.operator_name"/>
+                    </t>
+                    <dt>Checklist</dt><dd><t t-out="task.question_count"/> questions · revision <t t-out="task.template_id.revision"/></dd>
+                    <t t-if="task.state in ('in_progress', 'rejected')">
+                        <dt>Progress</dt><dd><t t-out="task.answered_count"/> of <t t-out="task.question_count"/> answered</dd>
+                    </t>
+                    <t t-if="task.submitted_on">
+                        <dt>Submitted</dt><dd t-out="task.submitted_on" t-options="{'widget': 'datetime'}"/>
+                    </t>
+                    <t t-if="task.approved_on">
+                        <dt>Approved</dt><dd t-out="task.approved_on" t-options="{'widget': 'datetime'}"/>
+                    </t>
+                </dl>
+                <div t-if="task.job_id.notes" class="o_jp_ws_note"><i class="fa fa-info-circle"/> <t t-out="task.job_id.notes"/></div>
+
+                <div class="o_jp_ws_actions">
+                    <t t-if="task.state == 'assigned'">
+                        <form t-attf-action="/jobproof/task/#{task.id}/start" method="post" class="o_jp_ws_start">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <label t-if="previous" class="o_jp_ws_check">
+                                <input type="checkbox" name="copy_previous" value="1"/>
+                                <span>Start from the answers of <b t-out="previous.name"/>
+                                    (<t t-out="previous.inspection_date" t-options="{'widget': 'date'}"/>).
+                                    Photos are not copied.</span>
+                            </label>
+                            <button type="submit" class="o_jp_ws_btn"><i class="fa fa-play"/> Start inspection</button>
+                        </form>
+                    </t>
+                    <t t-elif="task.state == 'in_progress'">
+                        <a t-attf-href="/jobproof/task/#{task.id}/fill" class="o_jp_ws_btn"><i class="fa fa-pencil"/> Continue draft</a>
+                        <form t-attf-action="/jobproof/task/#{task.id}/discard" method="post"
+                              class="o_jp_ws_inline" data-jp-confirm="Everything saved in this draft, including any photos, will be deleted. Discard it?">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="o_jp_ws_btn o_jp_ws_btn--danger"><i class="fa fa-trash-o"/> Discard draft</button>
+                        </form>
+                    </t>
+                    <t t-elif="task.state == 'rejected'">
+                        <a t-attf-href="/jobproof/task/#{task.id}/fill" class="o_jp_ws_btn"><i class="fa fa-undo"/> Correct and resubmit</a>
+                    </t>
+                    <t t-elif="task.state == 'submitted'">
+                        <div class="o_jp_ws_note"><i class="fa fa-hourglass-half"/> Awaiting verification by the inspection manager. The certificate becomes available once it is approved.</div>
+                    </t>
+                    <t t-elif="task.state == 'approved'">
+                        <a t-attf-href="/jobproof/task/#{task.id}/certificate" target="_blank" class="o_jp_ws_btn"><i class="fa fa-eye"/> View certificate</a>
+                        <a t-attf-href="/jobproof/task/#{task.id}/certificate?download=1" class="o_jp_ws_btn o_jp_ws_btn--ghost"><i class="fa fa-download"/> Download PDF</a>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_signature_pad" name="SiteProof Signature Pad">
+        <div class="o_jp_ws_sigpad" t-att-data-jp-signature="field">
+            <canvas width="600" height="220"/>
+            <input type="hidden" t-att-name="field"/>
+            <div class="o_jp_ws_sigpad_bar">
+                <span class="o_jp_ws_help">Sign inside the box</span>
+                <button type="button" class="o_jp_ws_link" data-jp-clear="1">Clear</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="portal_task_form" name="SiteProof Checklist">
+        <t t-call="jobproof.portal_layout">
+            <t t-set="title">Checklist</t>
+            <a class="o_jp_ws_back" t-attf-href="/jobproof/task/#{task.id}">&#8592; <t t-out="task.name"/></a>
+            <h2 class="o_jp_ws_h2"><t t-out="task.template_id.title"/></h2>
+            <p class="o_jp_ws_sub">
+                <t t-out="task.name"/> &#183; <t t-out="task.equipment_id.name"/>
+                <t t-if="task.equipment_id.serial_number"> &#183; serial <t t-out="task.equipment_id.serial_number"/></t>
+            </p>
+
+            <div t-if="saved" class="o_jp_ws_alert o_jp_ws_ok"><b>Draft saved.</b> Find it again under Drafts.</div>
+            <div t-if="copied" class="o_jp_ws_alert o_jp_ws_ok">
+                <b>Copied into a draft.</b> Answers were filled in from <t t-out="copied.name"/>.
+                Photos were not copied - they are evidence of this visit. Check every answer, then submit.
+            </div>
+            <div t-if="error" class="o_jp_ws_alert o_jp_ws_bad"><t t-out="error"/></div>
+            <div t-if="task.state == 'rejected'" class="o_jp_ws_alert o_jp_ws_warn">
+                <b>Returned for correction.</b> <t t-out="task.rejection_reason"/>
+            </div>
+
+            <form t-attf-action="/jobproof/task/#{task.id}/save" method="post"
+                  enctype="multipart/form-data" class="o_jp_ws_form" data-jp-checklist="1">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                <div class="o_jp_ws_section">Inspection details</div>
+                <div class="o_jp_ws_card">
+                    <div class="o_jp_ws_grid2">
+                        <div>
+                            <label class="o_jp_ws_label" for="customer_name">Customer name</label>
+                            <input class="o_jp_ws_input" id="customer_name" name="customer_name"
+                                   t-att-value="task.customer_name or ''"/>
+                        </div>
+                        <div>
+                            <label class="o_jp_ws_label" for="location">Location</label>
+                            <input class="o_jp_ws_input" id="location" name="location"
+                                   t-att-value="task.location or ''"/>
+                        </div>
+                        <div>
+                            <label class="o_jp_ws_label" for="inspection_date">Date of inspection</label>
+                            <input class="o_jp_ws_input" id="inspection_date" name="inspection_date"
+                                   type="date" t-att-value="task.inspection_date or ''"/>
+                        </div>
+                        <div>
+                            <label class="o_jp_ws_label" for="timesheet_number">Time sheet no.</label>
+                            <input class="o_jp_ws_input" id="timesheet_number" name="timesheet_number"
+                                   t-att-value="task.timesheet_number or ''"/>
+                        </div>
+                    </div>
+                </div>
+
+                <t t-foreach="sections" t-as="section">
+                    <div class="o_jp_ws_sec">
+                        <small>Section <t t-out="section_index + 1"/></small>
+                        <h3 t-out="section['title']"/>
+                    </div>
+                        <t t-foreach="section['answers']" t-as="answer">
+                            <t t-set="q" t-value="answer.question_id"/>
+                            <div class="o_jp_ws_q o_jp_ws_qcard" t-att-data-jp-required="q.required and q.question_type or None"
+                                 t-att-data-jp-code="q.code">
+                                <div class="o_jp_ws_q_text">
+                                    <span class="o_jp_ws_qno" t-out="answer.sequence"/>
+                                    <span>
+                                        <t t-out="q.name"/>
+                                        <span t-if="q.required" class="o_jp_ws_req">*</span>
+                                    </span>
+                                </div>
+                                <div t-if="q.help_text" class="o_jp_ws_help"><t t-out="q.help_text"/></div>
+
+                                <t t-if="q.question_type == 'pass_fail'">
+                                    <div class="o_jp_ws_radios">
+                                        <t t-foreach="[('pass','Pass'),('fail','Fail'),('na','N.A.')]" t-as="opt">
+                                            <label t-attf-class="o_jp_ws_radio o_jp_ws_radio--#{opt[0]}">
+                                                <input type="radio" t-attf-name="v_#{q.code}" t-att-value="opt[0]"
+                                                       t-att-checked="answer.verdict == opt[0] and 'checked' or None"/>
+                                                <span t-out="opt[1]"/>
+                                            </label>
+                                        </t>
+                                    </div>
+                                </t>
+                                <t t-elif="q.question_type == 'yesno'">
+                                    <!-- Nothing ticked posts nothing: untouched stays unanswered. -->
+                                    <div class="o_jp_ws_radios">
+                                        <t t-set="answered" t-value="answer.is_answered()"/>
+                                        <t t-foreach="[('1', 'Yes'), ('0', 'No')]" t-as="opt">
+                                            <label class="o_jp_ws_radio">
+                                                <input type="radio" t-attf-name="v_#{q.code}" t-att-value="opt[0]"
+                                                       t-att-checked="answered and (answer.value_bool == (opt[0] == '1')) and 'checked' or None"/>
+                                                <span t-out="opt[1]"/>
+                                            </label>
+                                        </t>
+                                    </div>
+                                </t>
+                                <t t-elif="q.question_type == 'select' and len(q.get_options()) &lt;= 6">
+                                    <div class="o_jp_ws_radios">
+                                        <t t-foreach="q.get_options()" t-as="opt">
+                                            <label class="o_jp_ws_radio">
+                                                <input type="radio" t-attf-name="v_#{q.code}" t-att-value="opt"
+                                                       t-att-checked="opt == answer.value_text and 'checked' or None"/>
+                                                <span t-out="opt"/>
+                                            </label>
+                                        </t>
+                                    </div>
+                                </t>
+                                <t t-elif="q.question_type == 'select'">
+                                    <select class="o_jp_ws_input" t-attf-name="v_#{q.code}">
+                                        <option value="">Choose…</option>
+                                        <t t-foreach="q.get_options()" t-as="opt">
+                                            <option t-att-value="opt" t-out="opt"
+                                                    t-att-selected="opt == answer.value_text and 'selected' or None"/>
+                                        </t>
+                                    </select>
+                                </t>
+                                <t t-elif="q.question_type == 'date'">
+                                    <input class="o_jp_ws_input" type="date" t-attf-name="v_#{q.code}"
+                                           t-att-value="answer.value_date or ''"/>
+                                </t>
+                                <t t-elif="q.question_type == 'textarea'">
+                                    <textarea class="o_jp_ws_input o_jp_ws_area"
+                                              t-attf-name="v_#{q.code}"><t t-out="answer.value_text or ''"/></textarea>
+                                </t>
+                                <t t-elif="q.question_type == 'photo'">
+                                    <div class="o_jp_ws_photo" t-att-data-jp-photo="'v_%s' % q.code"
+                                         t-att-data-jp-has="answer.attachment and '1' or None">
+                                        <img t-if="answer.attachment" class="o_jp_ws_photo_img"
+                                             t-attf-src="/jobproof/task/#{task.id}/attachment/#{q.code}" alt=""/>
+                                        <img t-else="" class="o_jp_ws_photo_img d-none" alt=""/>
+                                        <input type="hidden" t-attf-name="v_#{q.code}"/>
+                                        <label class="o_jp_ws_btn o_jp_ws_btn--ghost o_jp_ws_btn--sm">
+                                            <i class="fa fa-camera"/>
+                                            <span t-out="answer.attachment and 'Replace photo' or 'Take or choose photo'"/>
+                                            <input type="file" accept="image/*" capture="environment" class="d-none"/>
+                                        </label>
+                                    </div>
+                                </t>
+                                <t t-elif="q.question_type == 'attachment'">
+                                    <div class="o_jp_ws_file" data-jp-file="1"
+                                         t-att-data-jp-has="answer.attachment and '1' or None">
+                                        <a t-if="answer.attachment" class="o_jp_ws_filelink" target="_blank"
+                                           t-attf-href="/jobproof/task/#{task.id}/attachment/#{q.code}?download=1">
+                                            <i class="fa fa-paperclip"/> <t t-out="answer.attachment_name or 'Attached file'"/>
+                                        </a>
+                                        <span class="o_jp_ws_filename" data-jp-filename="1"/>
+                                        <label class="o_jp_ws_btn o_jp_ws_btn--ghost o_jp_ws_btn--sm">
+                                            <i class="fa fa-paperclip"/>
+                                            <span t-out="answer.attachment and 'Replace file' or 'Attach file'"/>
+                                            <input type="file" t-attf-name="f_#{q.code}" class="d-none"/>
+                                        </label>
+                                        <div class="o_jp_ws_help">PDF, Word, Excel, image or any document, up to 20 MB.</div>
+                                    </div>
+                                </t>
+                                <t t-elif="q.question_type == 'signature'">
+                                    <img t-if="answer.attachment" class="o_jp_ws_photo_img"
+                                         t-attf-src="/jobproof/task/#{task.id}/attachment/#{q.code}" alt=""/>
+                                    <t t-call="jobproof.portal_signature_pad">
+                                        <t t-set="field" t-value="'v_%s' % q.code"/>
+                                    </t>
+                                </t>
+                                <t t-else="">
+                                    <input class="o_jp_ws_input"
+                                           t-att-type="q.question_type in ('number','decimal') and 'number' or 'text'"
+                                           t-att-step="q.question_type == 'decimal' and '0.01' or None"
+                                           t-att-inputmode="q.question_type in ('number','decimal') and 'decimal' or None"
+                                           t-attf-name="v_#{q.code}" t-att-value="answer.value_text or ''"/>
+                                </t>
+
+                                <input t-if="q.allow_remark" class="o_jp_ws_input o_jp_ws_remark"
+                                       t-attf-name="r_#{q.code}" t-att-value="answer.remark or ''"
+                                       placeholder="Remark (optional)"/>
+                            </div>
+                        </t>
+                </t>
+
+                <div class="o_jp_ws_section">Signatures</div>
+                <div class="o_jp_ws_card">
+                    <div class="o_jp_ws_grid2">
+                        <div t-if="task.template_id.customer_signature != 'none'">
+                            <label class="o_jp_ws_label" for="customer_signatory">Customer signed by
+                                <span t-if="task.template_id.customer_signature == 'optional'" class="o_jp_ws_help">(optional)</span></label>
+                            <input class="o_jp_ws_input" id="customer_signatory" name="customer_signatory"
+                                   t-att-value="task.customer_signatory or ''" placeholder="Name of the person signing"/>
+                            <div t-if="task.customer_signature" class="o_jp_ws_saved mt-2">
+                                <i class="fa fa-check"/> Customer signature captured. Sign again below to replace it.
+                            </div>
+                            <t t-call="jobproof.portal_signature_pad">
+                                <t t-set="field" t-value="'customer_signature'"/>
+                            </t>
+                        </div>
+                        <div>
+                            <label class="o_jp_ws_label">Inspector signature</label>
+                            <div t-if="task.inspector_signature or inspector.jobproof_signature" class="o_jp_ws_saved">
+                                <i class="fa fa-check"/> Your saved signature is applied automatically, and is
+                                printed under the signature section of the certificate.
+                            </div>
+                            <t t-else="">
+                                <div class="o_jp_ws_help">No signature on file yet. Sign here once: it is saved to your profile and applied automatically from then on.</div>
+                                <t t-call="jobproof.portal_signature_pad">
+                                    <t t-set="field" t-value="'inspector_signature'"/>
+                                </t>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="o_jp_ws_actions o_jp_ws_actions--sticky">
+                    <button type="submit" name="save_draft" value="1"
+                            class="o_jp_ws_btn o_jp_ws_btn--ghost"><i class="fa fa-floppy-o"/> Save draft</button>
+                    <button type="submit" name="submit_for_approval" value="1"
+                            class="o_jp_ws_btn" data-jp-submit="1"><i class="fa fa-paper-plane"/> Submit for approval</button>
+                </div>
+            </form>
+        </t>
+    </template>
+
+    <template id="portal_profile" name="SiteProof Profile">
+        <t t-call="jobproof.portal_layout">
+            <t t-set="title">Profile</t>
+            <div t-if="saved" class="o_jp_ws_alert o_jp_ws_ok"><b>Signature saved.</b> It is applied to every inspection you submit.</div>
+            <div class="o_jp_ws_card o_jp_ws_profile">
+                <span class="o_jp_ws_avatar o_jp_ws_avatar--lg" t-out="(inspector.name or '?')[:1]"/>
+                <div>
+                    <h2 class="o_jp_ws_h2" t-out="inspector.name"/>
+                    <p class="o_jp_ws_sub" t-out="inspector.job_title or 'Inspector'"/>
+                </div>
+            </div>
+            <dl class="o_jp_ws_card o_jp_ws_facts">
+                <dt>Username</dt><dd t-out="inspector.jobproof_login"/>
+                <dt>Inspector code</dt><dd t-out="inspector.jobproof_code or '-'"/>
+                <dt>Open inspections</dt><dd t-out="inspector.task_open_count"/>
+                <dt>Approved</dt><dd t-out="inspector.task_done_count"/>
+                <dt>Last app sign-in</dt>
+                <dd><t t-if="inspector.jobproof_last_login" t-out="inspector.jobproof_last_login" t-options="{'widget': 'datetime'}"/><t t-else="">-</t></dd>
+            </dl>
+
+            <div class="o_jp_ws_section">My signature</div>
+            <div class="o_jp_ws_card">
+                <img t-if="inspector.jobproof_signature" src="/jobproof/profile/signature.png"
+                     class="o_jp_ws_photo_img" alt="Your signature"/>
+                <p class="o_jp_ws_help">Applied to every certificate you sign, so it is drawn once rather than on every job.
+                    <t t-if="inspector.jobproof_signature">Draw a new one below to replace it.</t></p>
+                <form action="/jobproof/profile/signature" method="post" data-jp-signature-form="1">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <t t-call="jobproof.portal_signature_pad">
+                        <t t-set="field" t-value="'signature'"/>
+                    </t>
+                    <button type="submit" class="o_jp_ws_btn"><i class="fa fa-check"/> Save signature</button>
+                </form>
+            </div>
+
+            <div class="o_jp_ws_actions">
+                <a href="/jobproof/logout" class="o_jp_ws_btn o_jp_ws_btn--danger"><i class="fa fa-sign-out"/> Sign out</a>
+            </div>
+        </t>
+    </template>
+
+</odoo>

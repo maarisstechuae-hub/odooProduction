@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="paperformat_checklist" model="report.paperformat">
+        <field name="name">JobProof Checklist A4</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">12</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">6</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_checklist" model="ir.actions.report">
+        <field name="name">Inspection Certificate</field>
+        <field name="model">jobproof.task</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">jobproof.report_checklist_document</field>
+        <field name="report_file">jobproof.report_checklist_document</field>
+        <field name="print_report_name">'Certificate - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_checklist"/>
+        <field name="binding_model_id" ref="model_jobproof_task"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- One layout for the preview and the download alike. Tables rather than
+         flexbox: wkhtmltopdf predates reliable flex and silently overflows the
+         page instead of wrapping. ASCII only, for the same reason. -->
+    <template id="report_checklist_document">
+        <t t-call="web.html_container">
+            <t t-set="title">Inspection Certificate</t>
+            <t t-foreach="docs" t-as="task">
+                <t t-set="job" t-value="task.job_id"/>
+                <t t-set="equipment" t-value="task.equipment_id"/>
+                <t t-set="company" t-value="task.job_id.company_id"/>
+                <div class="page o_jp">
+                    <style>
+                        .o_jp { font-family: Helvetica, Arial, sans-serif;
+                                color: #16202B; font-size: 11px; }
+                        .o_jp div, .o_jp td, .o_jp span { font-size: inherit; }
+                        .o_jp_head { width: 100%; border-collapse: collapse;
+                                     border-bottom: 3px solid #0C4A6E;
+                                     margin-bottom: 12px; }
+                        .o_jp_head td { padding: 0 0 10px 0; vertical-align: top; }
+                        .o_jp_co b { font-size: 14px; }
+                        .o_jp_right { text-align: right; font-size: 11px; }
+                        .o_jp_kind { display: inline-block; background: #0C4A6E;
+                                     color: #fff; font-weight: 700; padding: 4px 12px;
+                                     border-radius: 3px; letter-spacing: .6px; }
+                        .o_jp_ref { font-size: 17px !important; font-weight: 700;
+                                    margin-top: 6px; }
+                        .o_jp_band { background: #EFF6FB; border-left: 4px solid #0EA5A4;
+                                     padding: 9px 12px; margin-bottom: 12px; }
+                        .o_jp_kv { width: 100%; border-collapse: collapse; }
+                        .o_jp_kv td { padding: 2px 0; vertical-align: top;
+                                      font-size: 10px; }
+                        .o_jp_kv td.k { color: #64748B; width: 40%; }
+                        .o_jp_kv td.v { font-weight: 600; }
+                        .o_jp_cols { width: 100%; border-collapse: separate;
+                                     border-spacing: 7px 0; margin: 0 -7px 12px -7px; }
+                        .o_jp_cols > tbody > tr > td { width: 50%; vertical-align: top; }
+                        .o_jp_box { border: 1px solid #E2E8F0; border-radius: 4px;
+                                    padding: 9px 11px; font-size: 11px; }
+                        .o_jp_box h3 { margin: 0 0 5px 0; font-size: 10px;
+                                       text-transform: uppercase; letter-spacing: .7px;
+                                       color: #0EA5A4; }
+                        .o_jp_sec { background: #0C4A6E; color: #fff; font-weight: 700;
+                                    padding: 5px 9px; margin-top: 10px;
+                                    font-size: 10.5px; text-transform: uppercase;
+                                    letter-spacing: .5px; }
+                        .o_jp_items { width: 100%; border-collapse: collapse; }
+                        .o_jp_items td { padding: 5px 8px;
+                                         border-bottom: 1px solid #E2E8F0;
+                                         font-size: 10.5px; vertical-align: top; }
+                        .o_jp_items td.n { width: 5%; color: #64748B; }
+                        .o_jp_items td.a { width: 16%; text-align: right;
+                                           font-weight: 700; white-space: nowrap; }
+                        .o_jp_items td.r { width: 26%; color: #64748B;
+                                           font-style: italic; }
+                        .o_jp_fail { color: #B91C1C; }
+                        .o_jp_pass { color: #15803D; }
+                        .o_jp_verdict { margin-top: 14px; padding: 10px 14px;
+                                        border-radius: 4px; font-size: 13px;
+                                        font-weight: 700; text-align: center; }
+                        .o_jp_sign { width: 100%; border-collapse: separate;
+                                     border-spacing: 10px 0; margin: 16px -10px 0 -10px; }
+                        .o_jp_sign td { width: 50%; vertical-align: top; }
+                        .o_jp_sign_box { border: 1px solid #E2E8F0; border-radius: 4px;
+                                         padding: 9px 11px; min-height: 92px; }
+                        .o_jp_sign_box h3 { margin: 0 0 4px 0; font-size: 10px;
+                                            text-transform: uppercase;
+                                            letter-spacing: .7px; color: #0EA5A4; }
+                        .o_jp_foot { margin-top: 14px; padding-top: 8px;
+                                     border-top: 1px solid #E2E8F0; font-size: 9px;
+                                     color: #64748B; text-align: center; }
+                    </style>
+
+                    <table class="o_jp_head"><tr><td>
+                        <div class="o_jp_co">
+                            <b t-out="company.name"/><br/>
+                            <span t-out="company.street or ''"/><br/>
+                            <span t-out="company.city or ''"/>
+                            <span t-out="company.country_id.name or ''"/>
+                        </div>
+                    </td><td>
+                        <div class="o_jp_right">
+                            <span class="o_jp_kind">INSPECTION CERTIFICATE</span>
+                            <div class="o_jp_ref" t-out="task.name"/>
+                            <div style="color:#64748B;">
+                                Old system job: <b t-out="task.legacy_number or '-'"/>
+                            </div>
+                            <div style="color:#64748B;">
+                                Checklist rev. <t t-out="task.template_id.revision"/>
+                            </div>
+                        </div>
+                    </td></tr></table>
+
+                    <div class="o_jp_band">
+                        <table style="width:100%;border-collapse:separate;border-spacing:10px 0;margin:0 -10px;">
+                          <tr><td style="width:50%;vertical-align:top;">
+                            <table class="o_jp_kv">
+                                <tr><td class="k">Customer</td>
+                                    <td class="v"><t t-out="task.customer_name or job.partner_id.name"/></td></tr>
+                                <tr><td class="k">Location</td>
+                                    <td class="v"><t t-out="task.location or '-'"/></td></tr>
+                                <tr><td class="k">Date of inspection</td>
+                                    <td class="v"><span t-field="task.inspection_date"/></td></tr>
+                            </table>
+                          </td><td style="width:50%;vertical-align:top;">
+                            <table class="o_jp_kv">
+                                <tr><td class="k">Time sheet no.</td>
+                                    <td class="v"><t t-out="task.timesheet_number or '-'"/></td></tr>
+                                <tr><td class="k">Inspector</td>
+                                    <td class="v">
+                                        <t t-out="task.inspector_id.name or '-'"/>
+                                        <t t-if="task.inspector_id.jobproof_code">
+                                            (<t t-out="task.inspector_id.jobproof_code"/>)
+                                        </t>
+                                    </td></tr>
+                                <tr><td class="k">Approved on</td>
+                                    <td class="v"><span t-field="task.approved_on"
+                                                        t-options="{'widget': 'date'}"/></td></tr>
+                            </table>
+                          </td></tr>
+                        </table>
+                    </div>
+
+                    <table class="o_jp_cols"><tr><td>
+                        <div class="o_jp_box">
+                            <h3>Equipment</h3>
+                            <div><b t-out="equipment.name"/></div>
+                            <div t-if="equipment.code">Code: <t t-out="equipment.code"/></div>
+                            <div t-if="equipment.manufacturer">
+                                <t t-out="equipment.manufacturer"/>
+                                <t t-out="equipment.model_name or ''"/>
+                            </div>
+                            <div t-if="equipment.serial_number">
+                                Serial: <b t-out="equipment.serial_number"/>
+                            </div>
+                            <div t-if="equipment.capacity">
+                                Capacity: <t t-out="equipment.capacity"/>
+                            </div>
+                        </div>
+                    </td><td>
+                        <div class="o_jp_box">
+                            <h3>Checklist</h3>
+                            <div><b t-out="task.template_id.title"/></div>
+                            <div t-if="task.template_id.code">
+                                Reference: <t t-out="task.template_id.code"/>
+                            </div>
+                            <div>Questions answered:
+                                <t t-out="task.answered_count"/> of
+                                <t t-out="task.question_count"/>
+                            </div>
+                            <div t-if="task.failed_count" class="o_jp_fail">
+                                Failures recorded: <b t-out="task.failed_count"/>
+                            </div>
+                        </div>
+                    </td></tr></table>
+
+                    <t t-foreach="task.answers_by_section()" t-as="section">
+                        <div class="o_jp_sec" t-out="section['title']"/>
+                        <table class="o_jp_items">
+                            <tr t-foreach="section['answers']" t-as="answer">
+                                <td class="n"><t t-out="answer_index + 1"/></td>
+                                <td><t t-out="answer.question_text"/></td>
+                                <td t-attf-class="a #{answer.verdict == 'fail' and 'o_jp_fail' or (answer.verdict == 'pass' and 'o_jp_pass' or '')}">
+                                    <t t-out="answer.as_text() or '-'"/>
+                                </td>
+                                <td class="r"><t t-out="answer.remark or ''"/></td>
+                            </tr>
+                        </table>
+                    </t>
+
+                    <div t-attf-class="o_jp_verdict"
+                         t-attf-style="background:#{task.result == 'fail' and '#FEE2E2' or '#DCFCE7'};color:#{task.result == 'fail' and '#B91C1C' or '#15803D'};">
+                        <t t-if="task.result == 'fail'">
+                            RESULT: FAILED - the equipment must not be used until
+                            the defects recorded above are rectified.
+                        </t>
+                        <t t-else="">
+                            RESULT: PASSED - the equipment was found to be in
+                            satisfactory condition at the date of inspection.
+                        </t>
+                    </div>
+
+                    <table class="o_jp_sign"><tr><td t-if="task.template_id.customer_signature != 'none'">
+                        <div class="o_jp_sign_box">
+                            <h3>Customer</h3>
+                            <div t-if="task.customer_signatory">
+                                <b t-out="task.customer_signatory"/>
+                            </div>
+                            <img t-if="task.customer_signature"
+                                 t-att-src="image_data_uri(task.customer_signature)"
+                                 style="max-height:58px;max-width:100%;margin-top:4px;"/>
+                            <div t-else="" style="color:#64748B;">Not signed</div>
+                        </div>
+                    </td><td>
+                        <div class="o_jp_sign_box">
+                            <h3>Inspector</h3>
+                            <div><b t-out="task.inspector_id.name or ''"/></div>
+                            <t t-set="inspector_sig" t-value="task._inspector_signature()"/>
+                            <img t-if="inspector_sig"
+                                 t-att-src="image_data_uri(inspector_sig)"
+                                 style="max-height:58px;max-width:100%;margin-top:4px;"/>
+                        </div>
+                    </td></tr></table>
+
+                    <div class="o_jp_foot">
+                        <t t-out="task.name"/> issued against old-system job
+                        <t t-out="task.legacy_number or '-'"/>.
+                        Approved by <t t-out="task.approved_by_id.name or '-'"/>.
+                        This certificate relates only to the equipment and date
+                        stated above.
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>

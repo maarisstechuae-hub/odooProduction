@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_task_list" model="ir.ui.view">
+        <field name="name">jobproof.task.list</field>
+        <field name="model">jobproof.task</field>
+        <field name="arch" type="xml">
+            <list string="Inspections" decoration-success="state == 'approved'"
+                  decoration-warning="state == 'submitted'"
+                  decoration-danger="state == 'rejected'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="legacy_number" string="Old Job No." optional="show"/>
+                <field name="equipment_id"/>
+                <field name="template_id" optional="show"/>
+                <field name="inspector_id"/>
+                <field name="customer_name" optional="hide"/>
+                <field name="location" optional="hide"/>
+                <field name="inspection_date"/>
+                <field name="original_date" string="Originally" optional="hide"/>
+                <field name="timesheet_number" optional="hide"/>
+                <field name="step" string="Step" optional="show"/>
+                <field name="result" widget="badge" optional="show"
+                       decoration-success="result == 'pass'"
+                       decoration-danger="result == 'fail'"/>
+                <field name="legacy_attached" string="In Old System"
+                       optional="show" widget="boolean"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'approved'"
+                       decoration-warning="state == 'submitted'"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_task_form" model="ir.ui.view">
+        <field name="name">jobproof.task.form</field>
+        <field name="model">jobproof.task</field>
+        <field name="arch" type="xml">
+            <form string="Inspection">
+                <header>
+                    <button name="action_start" type="object" string="Start"
+                            class="btn-primary"
+                            invisible="state not in ('assigned','rejected')"/>
+                    <button name="action_save_draft" type="object" string="Save Draft"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_submit" type="object"
+                            string="Submit For Approval" class="btn-primary"
+                            invisible="state not in ('in_progress','rejected')"/>
+                    <button name="action_approve" type="object" string="Approve"
+                            class="btn-primary" invisible="state != 'submitted'"
+                            groups="jobproof.group_jobproof_manager"/>
+                    <button name="action_open_reject_wizard" type="object"
+                            string="Return For Correction"
+                            invisible="state != 'submitted'"
+                            groups="jobproof.group_jobproof_manager"/>
+                    <button name="action_preview_certificate" type="object"
+                            string="Preview Certificate" icon="fa-eye"
+                            invisible="state != 'approved'"/>
+                    <button name="action_download_certificate" type="object"
+                            string="Download PDF" icon="fa-file-pdf-o"
+                            class="btn-primary" invisible="state != 'approved'"/>
+                    <field name="has_document_template" invisible="1"/>
+                    <button name="action_download_word" type="object"
+                            string="Download Word" icon="fa-file-word-o"
+                            invisible="state != 'approved' or not has_document_template"/>
+                    <button name="action_mark_legacy_attached" type="object"
+                            string="Mark Attached To Old System" icon="fa-link"
+                            invisible="state != 'approved' or legacy_attached"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_unmark_legacy_attached" type="object"
+                            string="Undo Old System Attachment"
+                            invisible="not legacy_attached"
+                            groups="jobproof.group_jobproof_manager"
+                            confirm="Mark this certificate as not yet attached to the old system?"/>
+                    <button name="action_open_reassign" type="object" string="Reassign"
+                            icon="fa-exchange"
+                            invisible="state != 'assigned'"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_open_postpone" type="object" string="Postpone"
+                            icon="fa-calendar"
+                            invisible="not id or state not in ('draft','assigned','in_progress','rejected')"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_open_cancel" type="object" string="Cancel"
+                            invisible="not id or state not in ('draft','assigned','in_progress','rejected')"
+                            groups="jobproof.group_jobproof_coordinator"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="assigned,in_progress,submitted,approved"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not postponed_count or state == 'cancelled'">
+                        <strong>Postponed</strong>
+                        (<field name="postponed_count" nolabel="1" readonly="1" class="oe_inline"/>x)
+                        - originally planned for
+                        <field name="original_date" nolabel="1" readonly="1" class="oe_inline"/>.
+                        <field name="postpone_reason" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-secondary" role="alert"
+                         invisible="state != 'cancelled' or not cancel_reason">
+                        <strong>Cancelled.</strong>
+                        <field name="cancel_reason" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="state != 'rejected'">
+                        <strong>Returned for correction.</strong>
+                        <field name="rejection_reason" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         invisible="state != 'approved'">
+                        <strong>Approved</strong> by
+                        <field name="approved_by_id" nolabel="1" readonly="1"
+                               class="oe_inline"/> on
+                        <field name="approved_on" nolabel="1" readonly="1"
+                               class="oe_inline"/>.
+                        <span invisible="legacy_attached">
+                            The certificate can now be previewed, printed, or
+                            downloaded to attach back to old system job
+                            <field name="legacy_number" nolabel="1" readonly="1"
+                                   class="oe_inline fw-bold"/>.
+                        </span>
+                        <span invisible="not legacy_attached">
+                            Attached to the old system by
+                            <field name="legacy_attached_by_id" nolabel="1"
+                                   readonly="1" class="oe_inline"/> on
+                            <field name="legacy_attached_on" nolabel="1"
+                                   readonly="1" class="oe_inline"/>.
+                        </span>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Assignment">
+                            <!-- Opened from a job's lines, the job is set when the
+                                 job saves; asking for it here blocks an unsaved job. -->
+                            <field name="job_id" options="{'no_create': True}"
+                                   readonly="state != 'draft'"
+                                   invisible="context.get('jobproof_from_job')"
+                                   required="not context.get('jobproof_from_job')"/>
+                            <field name="legacy_number" readonly="1"/>
+                            <field name="equipment_id"
+                                   options="{'no_quick_create': True}"
+                                   readonly="state not in ('draft','assigned')"/>
+                            <field name="inspection_date" string="Date of Inspection"
+                                   required="1"
+                                   readonly="state in ('approved','cancelled')"/>
+                            <field name="checklist_type" widget="radio"
+                                   options="{'horizontal': true}"
+                                   readonly="state != 'draft'"/>
+                            <field name="operator_name"
+                                   invisible="checklist_type != 'operator'"
+                                   required="checklist_type == 'operator'"
+                                   readonly="state in ('approved','cancelled')"/>
+                            <field name="template_id"
+                                   options="{'no_quick_create': True}"
+                                   readonly="state != 'draft'"/>
+                            <field name="inspector_id"
+                                   options="{'no_quick_create': True}"
+                                   readonly="state not in ('draft','assigned')"/>
+                        </group>
+                        <group string="Recorded On Site">
+                            <field name="customer_name"
+                                   readonly="state in ('approved','cancelled')"/>
+                            <field name="location"
+                                   readonly="state in ('approved','cancelled')"/>
+                            <field name="timesheet_number"
+                                   readonly="state in ('approved','cancelled')"/>
+                            <field name="answered_count" string="Answered"/>
+                            <field name="question_count" string="Questions"/>
+                            <field name="result" widget="badge"
+                                   decoration-success="result == 'pass'"
+                                   decoration-danger="result == 'fail'"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Checklist" name="checklist">
+                            <field name="answer_ids" readonly="state in ('approved','cancelled')">
+                                <list editable="bottom" create="false" delete="false"
+                                      decoration-danger="verdict == 'fail'">
+                                    <field name="sequence" column_invisible="True"/>
+                                    <field name="question_type" column_invisible="True"/>
+                                    <field name="section_name" readonly="1"/>
+                                    <field name="question_text" readonly="1"/>
+                                    <field name="verdict"
+                                           invisible="question_type != 'pass_fail'"
+                                           readonly="question_type != 'pass_fail'"/>
+                                    <field name="value_bool" string="Yes"
+                                           invisible="question_type != 'yesno'"
+                                           readonly="question_type != 'yesno'"/>
+                                    <field name="value_text" string="Answer"
+                                           invisible="question_type in ('pass_fail','yesno','photo','signature','date','attachment')"
+                                           readonly="question_type in ('pass_fail','yesno','photo','signature','date','attachment')"/>
+                                    <field name="attachment_name" column_invisible="True"/>
+                                    <field name="attachment_file" string="File"
+                                           filename="attachment_name"
+                                           invisible="question_type != 'attachment'"
+                                           readonly="question_type != 'attachment'"/>
+                                    <field name="value_date" string="Date"
+                                           invisible="question_type != 'date'"
+                                           readonly="question_type != 'date'"/>
+                                    <!-- Only photo and signature rows carry an image; a
+                                         placeholder on every row made the list unreadable. -->
+                                    <field name="attachment" widget="image"
+                                           options="{'size': [0, 60]}"
+                                           invisible="question_type not in ('photo','signature')"
+                                           readonly="question_type not in ('photo','signature')"
+                                           optional="show"/>
+                                    <field name="remark"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Signatures" name="signatures">
+                            <group>
+                                <group string="Customer">
+                                    <field name="customer_signatory"
+                                           string="Signed By"/>
+                                    <field name="customer_signature"
+                                           widget="image" nolabel="1"
+                                           options="{'size': [300, 140]}"/>
+                                </group>
+                                <group string="Inspector">
+                                    <field name="inspector_signature"
+                                           widget="image" nolabel="1"
+                                           options="{'size': [300, 140]}"/>
+                                    <div colspan="2" class="text-muted"
+                                         style="font-size:12px;">
+                                        Defaults from the inspector's employee
+                                        record when the inspection is started.
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="History" name="history">
+                            <group>
+                                <group>
+                                    <field name="submitted_on"/>
+                                    <field name="draft_saved_on"/>
+                                </group>
+                                <group>
+                                    <field name="approved_by_id"/>
+                                    <field name="approved_on"/>
+                                    <field name="legacy_attached"/>
+                                    <field name="legacy_attached_by_id"/>
+                                    <field name="legacy_attached_on"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_task_search" model="ir.ui.view">
+        <field name="name">jobproof.task.search</field>
+        <field name="model">jobproof.task</field>
+        <field name="arch" type="xml">
+            <search string="Inspections">
+                <field name="name"/>
+                <field name="legacy_number" string="Old Job No."/>
+                <field name="equipment_id"/>
+                <field name="inspector_id"/>
+                <field name="job_id"/>
+                <field name="customer_name"/>
+                <filter name="f_mine" string="Assigned To Me"
+                        domain="[('inspector_id.user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="f_todo" string="To Do"
+                        domain="[('state', 'in', ('assigned','in_progress','rejected'))]"/>
+                <filter name="f_submitted" string="Awaiting Approval"
+                        domain="[('state', '=', 'submitted')]"/>
+                <filter name="f_approved" string="Approved"
+                        domain="[('state', '=', 'approved')]"/>
+                <filter name="f_failed" string="Failed"
+                        domain="[('result', '=', 'fail')]"/>
+                <filter name="f_postponed" string="Postponed"
+                        domain="[('postponed_count', '>', 0), ('state', '!=', 'cancelled')]"/>
+                <filter name="f_cancelled" string="Cancelled"
+                        domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter name="f_to_attach" string="To Attach To Old System"
+                        domain="[('state', '=', 'approved'), ('legacy_attached', '=', False)]"/>
+                <filter name="f_attached" string="Attached To Old System"
+                        domain="[('legacy_attached', '=', True)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="g_inspector" string="Inspector"
+                            context="{'group_by': 'inspector_id'}"/>
+                    <filter name="g_job" string="Job"
+                            context="{'group_by': 'job_id'}"/>
+                    <filter name="g_date" string="Inspection Date"
+                            context="{'group_by': 'inspection_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_task" model="ir.actions.act_window">
+        <field name="name">Inspections</field>
+        <field name="res_model">jobproof.task</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_f_todo': 1}</field>
+    </record>
+
+    <record id="action_task_my" model="ir.actions.act_window">
+        <field name="name">My Inspections</field>
+        <field name="res_model">jobproof.task</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_f_mine': 1, 'search_default_f_todo': 1}</field>
+    </record>
+
+    <record id="action_task_legacy_attach" model="ir.actions.act_window">
+        <field name="name">To Attach To Old System</field>
+        <field name="res_model">jobproof.task</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_f_to_attach': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing waiting.</p>
+            <p>Approved certificates appear here until they are marked as
+               attached to their job in the old system.</p>
+        </field>
+    </record>
+
+    <record id="action_task_approval" model="ir.actions.act_window">
+        <field name="name">Awaiting Approval</field>
+        <field name="res_model">jobproof.task</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'submitted')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="view_reject_wizard_form" model="ir.ui.view">
+        <field name="name">jobproof.reject.wizard.form</field>
+        <field name="model">jobproof.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Return For Correction">
+                <field name="task_id" invisible="1"/>
+                <p class="text-muted">
+                    The inspector sees this on their phone and in the browser.
+                    Say what needs changing, not just that something does.
+                </p>
+                <group>
+                    <field name="reason" nolabel="1"
+                           placeholder="e.g. Chain wear measurement missing on item 4"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" class="btn-primary"
+                            string="Return To Inspector"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

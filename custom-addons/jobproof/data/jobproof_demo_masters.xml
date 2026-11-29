@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="cat_mobile_crane" model="jobproof.equipment.category">
+            <field name="name">Mobile Crane</field>
+            <field name="code">MC</field>
+        </record>
+        <record id="cat_forklift" model="jobproof.equipment.category">
+            <field name="name">Forklift</field>
+            <field name="code">FL</field>
+        </record>
+        <record id="cat_lifting_gear" model="jobproof.equipment.category">
+            <field name="name">Lifting Gear</field>
+            <field name="code">LG</field>
+        </record>
+        <record id="cat_pressure_vessel" model="jobproof.equipment.category">
+            <field name="name">Pressure Vessel</field>
+            <field name="code">PV</field>
+        </record>
+
+        <record id="template_forklift" model="jobproof.checklist.template">
+            <field name="name">Forklift Thorough Examination</field>
+            <field name="code">FL-TE</field>
+            <field name="title">Report of Thorough Examination - Forklift Truck</field>
+            <field name="description">Statutory periodic examination of a counterbalance or reach truck.</field>
+            <field name="customer_signature">required</field>
+        </record>
+
+        <record id="sec_fl_identification" model="jobproof.checklist.section">
+            <field name="template_id" ref="template_forklift"/>
+            <field name="sequence">10</field>
+            <field name="name">Identification</field>
+        </record>
+        <record id="q_fl_capacity" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_identification"/>
+            <field name="sequence">10</field>
+            <field name="code">rated_capacity</field>
+            <field name="name">Rated capacity (kg)</field>
+            <field name="question_type">text</field>
+        </record>
+        <record id="q_fl_hours" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_identification"/>
+            <field name="sequence">20</field>
+            <field name="code">hour_meter</field>
+            <field name="name">Hour meter reading</field>
+            <field name="question_type">number</field>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="sec_fl_structure" model="jobproof.checklist.section">
+            <field name="template_id" ref="template_forklift"/>
+            <field name="sequence">20</field>
+            <field name="name">Mast, Forks and Chains</field>
+        </record>
+        <record id="q_fl_forks" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_structure"/>
+            <field name="sequence">10</field>
+            <field name="code">forks_condition</field>
+            <field name="name">Forks free from cracks, wear and distortion</field>
+            <field name="question_type">pass_fail</field>
+        </record>
+        <record id="q_fl_chains" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_structure"/>
+            <field name="sequence">20</field>
+            <field name="code">chains_condition</field>
+            <field name="name">Lift chains correctly tensioned and lubricated</field>
+            <field name="question_type">pass_fail</field>
+        </record>
+        <record id="q_fl_mast_photo" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_structure"/>
+            <field name="sequence">30</field>
+            <field name="code">mast_photo</field>
+            <field name="name">Photograph of the mast assembly</field>
+            <field name="question_type">photo</field>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="sec_fl_safety" model="jobproof.checklist.section">
+            <field name="template_id" ref="template_forklift"/>
+            <field name="sequence">30</field>
+            <field name="name">Safety Devices</field>
+        </record>
+        <record id="q_fl_horn" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_safety"/>
+            <field name="sequence">10</field>
+            <field name="code">horn_working</field>
+            <field name="name">Horn and reversing alarm audible</field>
+            <field name="question_type">yesno</field>
+        </record>
+        <record id="q_fl_safe" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_safety"/>
+            <field name="sequence">20</field>
+            <field name="code">safe_to_use</field>
+            <field name="name">Overall verdict: is the equipment safe to use?</field>
+            <field name="question_type">pass_fail</field>
+        </record>
+        <record id="q_fl_next_due" model="jobproof.checklist.question">
+            <field name="section_id" ref="sec_fl_safety"/>
+            <field name="sequence">30</field>
+            <field name="code">next_due</field>
+            <field name="name">Next examination due</field>
+            <field name="question_type">date</field>
+        </record>
+
+        <function model="jobproof.checklist.template" name="action_publish"
+                  eval="[[ref('template_forklift')]]"/>
+
+        <record id="cat_forklift" model="jobproof.equipment.category">
+            <field name="checklist_template_id" ref="template_forklift"/>
+        </record>
+
+    </data>
+</odoo>

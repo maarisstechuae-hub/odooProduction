@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <record id="module_category_jobproof" model="ir.module.category">
+            <field name="name">JobProof</field>
+            <field name="description">Inspection jobs: who may do what.</field>
+            <field name="sequence">20</field>
+        </record>
+
+        <record id="group_jobproof_inspector" model="res.groups">
+            <field name="name">Inspector</field>
+            <field name="category_id" ref="module_category_jobproof"/>
+            <field name="comment">Carries out assigned inspections and submits them for approval.</field>
+        </record>
+
+        <record id="group_jobproof_coordinator" model="res.groups">
+            <field name="name">Coordinator</field>
+            <field name="category_id" ref="module_category_jobproof"/>
+            <field name="implied_ids" eval="[(4, ref('group_jobproof_inspector'))]"/>
+            <field name="comment">Creates job cards, assigns inspectors and maintains the checklists and masters.</field>
+        </record>
+
+        <record id="group_jobproof_manager" model="res.groups">
+            <field name="name">Inspection Manager</field>
+            <field name="category_id" ref="module_category_jobproof"/>
+            <field name="implied_ids" eval="[(4, ref('group_jobproof_coordinator'))]"/>
+            <field name="comment">The single approval level: verifies submitted checklists and issues certificates.</field>
+        </record>
+
+        <!-- Off the ladder on purpose. Management watches the work; giving
+             oversight edit rights is how an unintended change ends up signed
+             by a director. Its own category, because Odoo only shows a
+             category on the user form as one dropdown when its groups form a
+             single ladder; mixed in, all JobProof roles became debug-only
+             checkboxes. -->
+        <record id="module_category_jobproof_oversight" model="ir.module.category">
+            <field name="name">JobProof Oversight</field>
+            <field name="description">Read-only view of every job, inspection and inspector.</field>
+            <field name="sequence">21</field>
+        </record>
+
+        <record id="group_jobproof_management" model="res.groups">
+            <field name="name">Management (Oversight)</field>
+            <field name="category_id" ref="module_category_jobproof_oversight"/>
+            <field name="comment">Sees every job, inspection and inspector across the company, and changes nothing.</field>
+        </record>
+
+        <record id="group_jobproof_manager" model="res.groups">
+            <field name="users" eval="[(4, ref('base.user_admin'))]"/>
+        </record>
+
+    </data>
+</odoo>

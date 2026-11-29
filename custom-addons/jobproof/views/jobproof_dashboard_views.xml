@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_jobproof_dashboard" model="ir.actions.client">
+        <field name="name">Dashboard</field>
+        <field name="tag">jobproof_dashboard</field>
+    </record>
+    <record id="action_jobproof_dashboard_equipment" model="ir.actions.client">
+        <field name="name">Equipment Checklist Dashboard</field>
+        <field name="tag">jobproof_dashboard</field>
+        <field name="context">{'jobproof_checklist_type': 'equipment'}</field>
+    </record>
+    <record id="action_jobproof_dashboard_operator" model="ir.actions.client">
+        <field name="name">Operator Checklist Dashboard</field>
+        <field name="tag">jobproof_dashboard</field>
+        <field name="context">{'jobproof_checklist_type': 'operator'}</field>
+    </record>
+
+    <record id="view_inspector_status_list" model="ir.ui.view">
+        <field name="name">jobproof.inspector.status.list</field>
+        <field name="model">jobproof.inspector.status</field>
+        <field name="arch" type="xml">
+            <list string="Inspector Status" create="false" delete="false"
+                  decoration-danger="overdue_count &gt; 0"
+                  decoration-warning="rejected_count &gt; 0">
+                <field name="inspector_name"/>
+                <field name="inspector_code" optional="show"/>
+                <field name="today_count" sum="Due today"/>
+                <field name="assigned_count" sum="Not started"/>
+                <field name="in_progress_count" sum="In progress"/>
+                <field name="submitted_count" sum="Awaiting approval"/>
+                <field name="rejected_count" sum="Returned"/>
+                <field name="overdue_count" sum="Overdue"/>
+                <field name="approved_count" sum="Approved"/>
+                <field name="failed_count" sum="Failed" optional="show"/>
+                <field name="completion_rate" widget="progressbar"/>
+                <button name="action_view_tasks" type="object" icon="fa-list"
+                        string="Open" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_inspector_status_graph" model="ir.ui.view">
+        <field name="name">jobproof.inspector.status.graph</field>
+        <field name="model">jobproof.inspector.status</field>
+        <field name="arch" type="xml">
+            <graph string="Workload" type="bar" stacked="1">
+                <field name="inspector_name"/>
+                <field name="assigned_count" type="measure"/>
+                <field name="in_progress_count" type="measure"/>
+                <field name="submitted_count" type="measure"/>
+                <field name="approved_count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_inspector_status_search" model="ir.ui.view">
+        <field name="name">jobproof.inspector.status.search</field>
+        <field name="model">jobproof.inspector.status</field>
+        <field name="arch" type="xml">
+            <search string="Inspector Status">
+                <field name="inspector_name"/>
+                <filter name="f_busy" string="Work Today"
+                        domain="[('today_count', '&gt;', 0)]"/>
+                <filter name="f_overdue" string="Overdue"
+                        domain="[('overdue_count', '&gt;', 0)]"/>
+                <filter name="f_returned" string="Has Returned Work"
+                        domain="[('rejected_count', '&gt;', 0)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_inspector_status" model="ir.actions.act_window">
+        <field name="name">Inspector Status</field>
+        <field name="res_model">jobproof.inspector.status</field>
+        <field name="view_mode">list,graph</field>
+    </record>
+
+    <record id="view_job_graph" model="ir.ui.view">
+        <field name="name">jobproof.job.graph</field>
+        <field name="model">jobproof.job</field>
+        <field name="arch" type="xml">
+            <graph string="Jobs" type="bar">
+                <field name="first_inspection_date" interval="month"/>
+                <field name="task_count" type="measure"/>
+                <field name="task_done_count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_task_graph" model="ir.ui.view">
+        <field name="name">jobproof.task.graph</field>
+        <field name="model">jobproof.task</field>
+        <field name="arch" type="xml">
+            <graph string="Inspections" type="bar" stacked="1">
+                <field name="inspector_id"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_task_pivot" model="ir.ui.view">
+        <field name="name">jobproof.task.pivot</field>
+        <field name="model">jobproof.task</field>
+        <field name="arch" type="xml">
+            <pivot string="Inspections">
+                <field name="inspector_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_task_analysis" model="ir.actions.act_window">
+        <field name="name">Inspection Analysis</field>
+        <field name="res_model">jobproof.task</field>
+        <field name="view_mode">graph,pivot,list</field>
+    </record>
+
+    <record id="view_employee_form_jobproof" model="ir.ui.view">
+        <field name="name">hr.employee.form.jobproof</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='job_title']" position="after">
+                <field name="jobproof_is_inspector"/>
+                <field name="jobproof_code"
+                       invisible="not jobproof_is_inspector"
+                       placeholder="e.g. INS-014"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="JobProof" name="jobproof"
+                      invisible="not jobproof_is_inspector"
+                      groups="jobproof.group_jobproof_coordinator">
+                    <group>
+                        <group string="App Access">
+                            <field name="jobproof_login"
+                                   placeholder="e.g. jsmith"/>
+                            <field name="jobproof_password" password="True"
+                                   placeholder="Type to set or change"/>
+                            <field name="jobproof_last_login" readonly="1"/>
+                            <field name="jobproof_token_expiry" readonly="1"/>
+                            <button name="action_revoke_token" type="object"
+                                    string="Revoke App Session"
+                                    class="btn-link"
+                                    confirm="This signs the inspector out of the app. Continue?"/>
+                        </group>
+                        <group string="Workload">
+                            <field name="task_open_count" string="Open"/>
+                            <field name="task_done_count" string="Approved"/>
+                        </group>
+                    </group>
+                    <separator string="Signature"/>
+                    <div class="text-muted mb-2" style="font-size:12px;">
+                        Applied automatically to every certificate this
+                        inspector submits, so it is drawn once rather than on
+                        every job.
+                    </div>
+                    <field name="jobproof_signature" widget="image" nolabel="1"
+                           options="{'size': [320, 150]}"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_inspectors" model="ir.actions.act_window">
+        <field name="name">Inspectors</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('jobproof_is_inspector', '=', True)]</field>
+        <field name="context">{'default_jobproof_is_inspector': True}</field>
+    </record>
+
+</odoo>

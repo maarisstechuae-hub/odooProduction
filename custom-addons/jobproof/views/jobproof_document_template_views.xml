@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_document_template_list" model="ir.ui.view">
+        <field name="name">jobproof.document.template.list</field>
+        <field name="model">jobproof.document.template</field>
+        <field name="arch" type="xml">
+            <list string="Document Templates" decoration-success="state == 'ready'"
+                  decoration-danger="unmapped_count &gt; 0">
+                <field name="name"/>
+                <field name="document_type"/>
+                <field name="checklist_template_id"/>
+                <field name="document_name" optional="show"/>
+                <field name="placeholder_count" string="Placeholders"/>
+                <field name="unmapped_count"/>
+                <field name="state" widget="badge" decoration-success="state == 'ready'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_document_template_form" model="ir.ui.view">
+        <field name="name">jobproof.document.template.form</field>
+        <field name="model">jobproof.document.template</field>
+        <field name="arch" type="xml">
+            <form string="Document Template">
+                <header>
+                    <button name="action_detect" type="object" string="Detect Placeholders"
+                            icon="fa-search" invisible="not id"/>
+                    <button name="action_create_missing_fields" type="object"
+                            string="Create Missing Fields" icon="fa-plus"
+                            invisible="not id or unmapped_count == 0 or not checklist_template_id"/>
+                    <button name="action_mark_ready" type="object" string="Mark Ready"
+                            class="btn-primary" invisible="not id or state == 'ready'"/>
+                    <button name="action_draft" type="object" string="Back To Draft"
+                            invisible="state != 'ready'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="alert alert-info" role="alert" invisible="id">
+                        Upload a Word document (.docx) with placeholders such as
+                        <b>{{customer}}</b>, <b>{{equipment}}</b> or <b>{{inspection date}}</b>,
+                        then save. The placeholders are read from the document
+                        automatically.
+                    </div>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not id or unmapped_count == 0">
+                        <field name="unmapped_count" class="oe_inline fw-bold"/>
+                        placeholder(s) are not mapped yet (in red below). Map each
+                        to an inspection detail or a checklist field, or click
+                        <b>Create Missing Fields</b> to add them to the checklist.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not malformed_placeholders">
+                        <b>Check these in the Word document:</b>
+                        <field name="malformed_placeholders" class="oe_inline"/> –
+                        a brace is missing, so they will print as typed. Correct them to
+                        <b>{{name}}</b> and upload the document again.
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         invisible="not id or unmapped_count != 0 or placeholder_count == 0">
+                        All <field name="placeholder_count" class="oe_inline"/>
+                        placeholders are mapped.
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Forklift Inspection Report"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="document_type"/>
+                            <field name="checklist_template_id"
+                                   options="{'no_quick_create': True}"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="document" filename="document_name"/>
+                            <field name="document_name" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Placeholders" name="placeholders">
+                            <field name="placeholder_ids">
+                                <list editable="bottom" create="false"
+                                      decoration-danger="not is_mapped">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="key"/>
+                                    <field name="occurrences"/>
+                                    <field name="mapping_type"/>
+                                    <field name="system_field"
+                                           invisible="mapping_type != 'system'"
+                                           required="mapping_type == 'system'"/>
+                                    <field name="checklist_template_id" column_invisible="1"/>
+                                    <field name="question_id"
+                                           invisible="mapping_type != 'field'"
+                                           required="mapping_type == 'field'"
+                                           options="{'no_create': True}"/>
+                                    <field name="label" optional="show"/>
+                                    <field name="is_mapped" widget="boolean"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_document_template_search" model="ir.ui.view">
+        <field name="name">jobproof.document.template.search</field>
+        <field name="model">jobproof.document.template</field>
+        <field name="arch" type="xml">
+            <search string="Document Templates">
+                <field name="name"/>
+                <field name="checklist_template_id"/>
+                <filter name="f_unmapped" string="Has Unmapped Placeholders"
+                        domain="[('unmapped_count', '&gt;', 0)]"/>
+                <filter name="f_ready" string="Ready" domain="[('state', '=', 'ready')]"/>
+                <separator/>
+                <filter name="f_archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_document_template" model="ir.actions.act_window">
+        <field name="name">Document Templates</field>
+        <field name="res_model">jobproof.document.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Upload your first Word template</p>
+            <p>Upload a .docx checklist or report with {{placeholders}}. JobProof
+               lists every placeholder it finds, maps the ones it recognises, and
+               shows which still need a field before the template is used.</p>
+        </field>
+    </record>
+
+</odoo>

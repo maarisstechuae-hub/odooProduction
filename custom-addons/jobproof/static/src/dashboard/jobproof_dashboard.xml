@@ -1,0 +1,355 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="jobproof.Dashboard">
+        <div class="o_action o_jobproof_dashboard">
+          <div class="jp-scroll">
+            <!-- Header -->
+            <div class="jp-hero">
+                <div class="jp-hero-main">
+                    <div class="jp-hero-text">
+                        <div class="jp-eyebrow">JobProof Inspections</div>
+                        <h1 t-esc="dashboardTitle"/>
+                        <p><t t-esc="greeting"/><t t-if="state.data">, <t t-esc="state.data.user_name"/></t> · <t t-esc="periodLabel"/></p>
+                    </div>
+                    <div class="jp-hero-actions">
+                        <div class="jp-period">
+                            <t t-foreach="periods" t-as="p" t-key="p.key">
+                                <button type="button" class="jp-period-btn"
+                                        t-att-class="{ 'active': !customRange and state.period === p.key }"
+                                        t-on-click="() => this.setPeriod(p.key)">
+                                    <t t-esc="p.label"/>
+                                </button>
+                            </t>
+                        </div>
+                        <button type="button" class="jp-refresh" title="Refresh" t-on-click="() => this.load()">
+                            <i class="fa fa-refresh" t-att-class="{ 'fa-spin': state.loading }"/>
+                        </button>
+                    </div>
+                </div>
+                <div t-if="state.data" class="jp-chips">
+                    <span class="jp-chip"><i class="fa fa-cogs"/><b t-esc="formatNumber(state.data.counts.equipment)"/> Equipment</span>
+                    <span class="jp-chip"><i class="fa fa-building"/><b t-esc="formatNumber(state.data.counts.customers)"/> Customers</span>
+                    <span class="jp-chip"><i class="fa fa-user-circle"/><b t-esc="formatNumber(state.data.counts.inspectors)"/> Inspectors</span>
+                    <span class="jp-chip"><i class="fa fa-calendar"/><t t-esc="state.data.today"/></span>
+                </div>
+            </div>
+
+            <!-- Equipment and operator checklists, each on its own -->
+            <div class="jp-typetabs" role="tablist">
+                <t t-foreach="checklistTypes" t-as="k" t-key="k.key">
+                    <button type="button" role="tab" class="jp-typetab"
+                            t-att-class="{ 'active': state.filters.checklist_type === k.key }"
+                            t-att-aria-selected="state.filters.checklist_type === k.key ? 'true' : 'false'"
+                            t-on-click="() => this.setChecklistType(k.key)">
+                        <t t-esc="k.label"/>
+                    </button>
+                </t>
+            </div>
+
+            <!-- Filters -->
+            <div t-if="state.data" class="jp-filters">
+                <label class="jp-filter">
+                    <span>Equipment Category</span>
+                    <select t-on-change="(ev) => this.setFilter('category_id', ev.target.value)">
+                        <option value="" t-att-selected="!state.filters.category_id">All categories</option>
+                        <t t-foreach="state.data.filter_options.categories" t-as="o" t-key="o.id">
+                            <option t-att-value="o.id" t-att-selected="o.id == state.filters.category_id" t-esc="o.name"/>
+                        </t>
+                    </select>
+                </label>
+                <label class="jp-filter">
+                    <span>Inspector</span>
+                    <select t-on-change="(ev) => this.setFilter('inspector_id', ev.target.value)">
+                        <option value="" t-att-selected="!state.filters.inspector_id">All inspectors</option>
+                        <t t-foreach="state.data.filter_options.inspectors" t-as="o" t-key="o.id">
+                            <option t-att-value="o.id" t-att-selected="o.id == state.filters.inspector_id" t-esc="o.name"/>
+                        </t>
+                    </select>
+                </label>
+                <label class="jp-filter">
+                    <span>Status</span>
+                    <select t-on-change="(ev) => this.setFilter('state', ev.target.value)">
+                        <option value="" t-att-selected="!state.filters.state">All statuses</option>
+                        <t t-foreach="state.data.filter_options.states" t-as="o" t-key="o.key">
+                            <option t-att-value="o.key" t-att-selected="o.key === state.filters.state" t-esc="o.name"/>
+                        </t>
+                    </select>
+                </label>
+                <label class="jp-filter">
+                    <span>Inspection date from</span>
+                    <input type="date" t-att-value="state.filters.date_from"
+                           t-on-change="(ev) => this.setFilter('date_from', ev.target.value)"/>
+                </label>
+                <label class="jp-filter">
+                    <span>to</span>
+                    <input type="date" t-att-value="state.filters.date_to"
+                           t-on-change="(ev) => this.setFilter('date_to', ev.target.value)"/>
+                </label>
+                <button t-if="hasFilters" type="button" class="jp-clear" t-on-click="() => this.clearFilters()">
+                    <i class="fa fa-times"/> Clear filters
+                </button>
+            </div>
+
+            <div t-if="!state.data" class="jp-loading">
+                <i class="fa fa-circle-o-notch fa-spin fa-3x"/>
+            </div>
+
+            <div t-else="" class="jp-body" t-att-class="{ 'jp-dim': state.loading }">
+                <!-- Equipment vs operator checklists, on the All tab -->
+                <div t-if="!state.data.checklist_type" class="jp-card jp-typesplit">
+                    <div class="jp-card-head">
+                        <div>
+                            <h3>Equipment and operator checklists</h3>
+                            <small>Each kind on its own · use the tabs above for a dashboard of one kind</small>
+                        </div>
+                        <i class="fa fa-columns jp-head-icon"/>
+                    </div>
+                    <div class="jp-typesplit-grid">
+                        <t t-foreach="state.data.type_split" t-as="row" t-key="row.key">
+                            <div class="jp-typesplit-col">
+                                <div class="jp-typesplit-title">
+                                    <i t-att-class="row.key === 'operator' ? 'fa fa-id-badge' : 'fa fa-cogs'"/>
+                                    <t t-esc="row.label"/>
+                                    <button type="button" class="jp-typesplit-open" t-on-click="() => this.setChecklistType(row.key)">
+                                        Open dashboard <i class="fa fa-arrow-right"/>
+                                    </button>
+                                </div>
+                                <div class="jp-typesplit-stats">
+                                    <button type="button" t-on-click="() => this.openType(row, 'total')"><b t-esc="formatNumber(row.total)"/><span>Inspections</span></button>
+                                    <button type="button" t-on-click="() => this.openType(row, 'open')"><b t-esc="formatNumber(row.open)"/><span>Open</span></button>
+                                    <button type="button" t-on-click="() => this.openType(row, 'awaiting')"><b t-esc="formatNumber(row.awaiting)"/><span>Awaiting approval</span></button>
+                                    <button type="button" t-on-click="() => this.openType(row, 'approved')"><b t-esc="formatNumber(row.approved)"/><span>Approved</span></button>
+                                    <button type="button" t-on-click="() => this.openType(row, 'failed')"><b t-esc="formatNumber(row.failed)"/><span>Failed</span></button>
+                                    <button type="button" t-on-click="() => this.openType(row, 'approved')"><b><t t-esc="row.pass_rate"/>%</b><span>Pass rate</span></button>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Manager: checklists waiting for approval -->
+                <div t-if="state.data.is_manager" class="jp-card jp-approvals">
+                    <div class="jp-card-head">
+                        <div>
+                            <h3>Awaiting your approval</h3>
+                            <small><t t-esc="state.data.approvals.length"/> submitted checklist(s) · oldest first · click to review, then Approve or Return For Correction</small>
+                        </div>
+                        <i class="fa fa-gavel jp-head-icon"/>
+                    </div>
+                    <div t-if="state.data.approvals.length" class="jp-table-wrap">
+                        <table class="jp-table">
+                            <thead><tr>
+                                <th>Inspection</th><th>Old Job No.</th><th>Equipment</th><th>Customer</th>
+                                <th>Inspector</th><th>Checklist</th><th>Result</th><th>Submitted</th><th></th>
+                            </tr></thead>
+                            <tbody>
+                                <t t-foreach="state.data.approvals" t-as="row" t-key="row.id">
+                                    <tr t-on-click="() => this.reviewTask(row)">
+                                        <td><b t-esc="row.name"/></td>
+                                        <td t-esc="row.legacy"/>
+                                        <td t-esc="row.equipment"/>
+                                        <td t-esc="row.customer"/>
+                                        <td t-esc="row.inspector"/>
+                                        <td t-esc="row.checklist"/>
+                                        <td><span t-if="row.result" class="jp-badge" t-att-style="stateBadgeStyle(row.result === 'fail' ? 'rejected' : 'approved')" t-esc="row.result === 'fail' ? 'Failed' : row.result === 'pass' ? 'Passed' : '-'"/></td>
+                                        <td><t t-esc="row.submitted_on ? formatDateTime(row.submitted_on) : ''"/>
+                                            <span t-if="row.days_waiting" class="jp-late"> · <t t-esc="row.days_waiting"/>d</span></td>
+                                        <td><span class="jp-review">Review <i class="fa fa-arrow-right"/></span></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div t-else="" class="jp-empty jp-empty-good jp-empty-sm">
+                        <i class="fa fa-check-circle"/>
+                        <span>Nothing waiting for approval.</span>
+                    </div>
+                </div>
+
+                <!-- KPIs -->
+                <div class="jp-section-title"><span class="jp-dot jp-dot-live"/>Right now</div>
+                <div class="jp-kpi-grid">
+                    <t t-foreach="state.data.kpis_live" t-as="kpi" t-key="kpi.key">
+                        <t t-call="jobproof.DashboardKpi"/>
+                    </t>
+                </div>
+                <div class="jp-section-title"><span class="jp-dot"/><t t-esc="periodLabel"/></div>
+                <div class="jp-kpi-grid">
+                    <t t-foreach="state.data.kpis_period" t-as="kpi" t-key="kpi.key">
+                        <t t-call="jobproof.DashboardKpi"/>
+                    </t>
+                </div>
+
+                <!-- Charts -->
+                <div class="jp-grid">
+                    <div class="jp-card jp-span-8">
+                        <div class="jp-card-head">
+                            <div><h3>Activity Trend</h3><small>Last 12 months · jobs, submissions and approvals</small></div>
+                            <i class="fa fa-area-chart jp-head-icon jp-c-indigo"/>
+                        </div>
+                        <div class="jp-chart jp-chart-lg"><canvas t-ref="trend"/></div>
+                    </div>
+                    <div class="jp-card jp-span-4">
+                        <div class="jp-card-head">
+                            <div><h3>Inspections by Status</h3><small>Click a slice to open</small></div>
+                            <i class="fa fa-pie-chart jp-head-icon jp-c-sky"/>
+                        </div>
+                        <t t-if="state.data.task_states.length">
+                            <div class="jp-chart jp-chart-lg"><canvas t-ref="taskStates"/></div>
+                        </t>
+                        <t t-else="" t-call="jobproof.DashboardEmpty"/>
+                    </div>
+
+                    <div class="jp-card jp-span-4">
+                        <div class="jp-card-head">
+                            <div><h3>Inspection Results</h3><small>Approved certificates</small></div>
+                            <i class="fa fa-check-square-o jp-head-icon jp-c-emerald"/>
+                        </div>
+                        <t t-if="state.data.results.length">
+                            <div class="jp-chart"><canvas t-ref="results"/></div>
+                        </t>
+                        <t t-else="" t-call="jobproof.DashboardEmpty"/>
+                    </div>
+                    <div class="jp-card jp-span-4">
+                        <div class="jp-card-head">
+                            <div><h3>Jobs by Status</h3><small>Job cards in the period</small></div>
+                            <i class="fa fa-briefcase jp-head-icon jp-c-pink"/>
+                        </div>
+                        <t t-if="state.data.job_states.length">
+                            <div class="jp-chart"><canvas t-ref="jobStates"/></div>
+                        </t>
+                        <t t-else="" t-call="jobproof.DashboardEmpty"/>
+                    </div>
+                    <div class="jp-card jp-span-4">
+                        <div class="jp-card-head">
+                            <div><h3>Equipment Types</h3><small>Inspections per category</small></div>
+                            <i class="fa fa-cubes jp-head-icon jp-c-amber"/>
+                        </div>
+                        <t t-if="state.data.categories.length">
+                            <div class="jp-chart"><canvas t-ref="categories"/></div>
+                        </t>
+                        <t t-else="" t-call="jobproof.DashboardEmpty"/>
+                    </div>
+
+                    <div class="jp-card jp-span-7">
+                        <div class="jp-card-head">
+                            <div><h3>Inspector Workload</h3><small>Top 10 by inspections, stacked by status</small></div>
+                            <i class="fa fa-users jp-head-icon jp-c-violet"/>
+                        </div>
+                        <t t-if="state.data.inspectors.length">
+                            <div class="jp-chart jp-chart-lg"><canvas t-ref="inspectors"/></div>
+                        </t>
+                        <t t-else="" t-call="jobproof.DashboardEmpty"/>
+                    </div>
+                    <div class="jp-card jp-span-5">
+                        <div class="jp-card-head">
+                            <div><h3>Top Customers</h3><small>By number of jobs</small></div>
+                            <i class="fa fa-building jp-head-icon jp-c-teal"/>
+                        </div>
+                        <t t-if="state.data.customers.length">
+                            <div class="jp-chart jp-chart-lg"><canvas t-ref="customers"/></div>
+                        </t>
+                        <t t-else="" t-call="jobproof.DashboardEmpty"/>
+                    </div>
+
+                    <!-- Inspector status, for managers and oversight -->
+                    <div t-if="state.data.inspector_status.length" class="jp-card jp-span-12">
+                        <div class="jp-card-head">
+                            <div><h3>Inspector Status</h3><small>Right now · click an inspector to see their inspections</small></div>
+                            <i class="fa fa-id-badge jp-head-icon"/>
+                        </div>
+                        <div class="jp-table-wrap">
+                            <table class="jp-table">
+                                <thead><tr>
+                                    <th>Inspector</th><th>Status</th><th>Today</th><th>Open</th>
+                                    <th>In progress</th><th>Overdue</th><th>Awaiting approval</th>
+                                    <th>Returned</th><th>Approved</th><th>Last app sign-in</th>
+                                </tr></thead>
+                                <tbody>
+                                    <t t-foreach="state.data.inspector_status" t-as="row" t-key="row.id">
+                                        <tr t-on-click="() => this.openInspector(row)">
+                                            <td><b t-esc="row.name"/> <span class="jp-muted" t-esc="row.code"/></td>
+                                            <td><span t-attf-class="jp-status jp-status-{{row.status}}" t-esc="statusLabel(row.status)"/></td>
+                                            <td t-esc="row.today"/><td t-esc="row.open"/><td t-esc="row.in_progress"/>
+                                            <td t-att-class="row.overdue ? 'jp-late' : ''" t-esc="row.overdue"/>
+                                            <td t-esc="row.awaiting"/><td t-esc="row.returned"/><td t-esc="row.approved"/>
+                                            <td class="jp-muted" t-esc="row.last_login ? formatDateTime(row.last_login) : 'never'"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Lists -->
+                    <div class="jp-card jp-span-6">
+                        <div class="jp-card-head">
+                            <div><h3>Overdue Inspections</h3><small>Oldest first</small></div>
+                            <i class="fa fa-exclamation-triangle jp-head-icon jp-c-rose"/>
+                        </div>
+                        <div t-if="state.data.overdue_tasks.length" class="jp-list">
+                            <t t-foreach="state.data.overdue_tasks" t-as="task" t-key="task.id">
+                                <div class="jp-row" t-on-click="() => this.openRecord('jobproof.task', task.id)">
+                                    <div class="jp-row-icon jp-bg-rose"><i class="fa fa-clock-o"/></div>
+                                    <div class="jp-row-main">
+                                        <div class="jp-row-title"><t t-esc="task.name"/></div>
+                                        <div class="jp-row-sub"><t t-esc="task.equipment"/><t t-if="task.inspector"> · <t t-esc="task.inspector"/></t></div>
+                                    </div>
+                                    <div class="jp-row-end">
+                                        <span class="jp-late"><t t-esc="task.days_late"/>d late</span>
+                                        <span class="jp-badge" t-att-style="stateBadgeStyle(task.state)" t-esc="task.state_label"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                        <div t-else="" class="jp-empty jp-empty-good">
+                            <i class="fa fa-thumbs-o-up"/>
+                            <span>Nothing overdue. Nice work!</span>
+                        </div>
+                    </div>
+                    <div class="jp-card jp-span-6">
+                        <div class="jp-card-head">
+                            <div><h3>Recent Jobs</h3><small>Latest job cards</small></div>
+                            <i class="fa fa-history jp-head-icon jp-c-indigo"/>
+                        </div>
+                        <div t-if="state.data.recent_jobs.length" class="jp-list">
+                            <t t-foreach="state.data.recent_jobs" t-as="job" t-key="job.id">
+                                <div class="jp-row" t-on-click="() => this.openRecord('jobproof.job', job.id)">
+                                    <div class="jp-row-icon jp-bg-indigo"><i class="fa fa-file-text-o"/></div>
+                                    <div class="jp-row-main">
+                                        <div class="jp-row-title"><t t-esc="job.name"/> <span class="jp-muted">· <t t-esc="job.legacy"/></span></div>
+                                        <div class="jp-row-sub"><t t-esc="job.customer"/> · <t t-esc="job.date"/></div>
+                                        <div class="jp-progress"><div t-att-style="'width:' + job.progress + '%'"/></div>
+                                    </div>
+                                    <div class="jp-row-end">
+                                        <span class="jp-badge" t-att-style="stateBadgeStyle(job.state)" t-esc="job.state_label"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                        <t t-else="" t-call="jobproof.DashboardEmpty"/>
+                    </div>
+                </div>
+            </div>
+          </div>
+        </div>
+    </t>
+
+    <t t-name="jobproof.DashboardKpi">
+        <div t-att-class="'jp-kpi jp-kpi-' + kpi.key" t-on-click="() => this.openKpi(kpi)">
+            <div class="jp-kpi-icon"><i t-att-class="'fa ' + kpi.icon"/></div>
+            <div class="jp-kpi-value"><t t-esc="formatNumber(kpi.value)"/><small t-if="kpi.suffix" t-esc="kpi.suffix"/></div>
+            <div class="jp-kpi-label"><t t-esc="kpi.label"/></div>
+            <i class="fa fa-arrow-right jp-kpi-go"/>
+        </div>
+    </t>
+
+    <t t-name="jobproof.DashboardEmpty">
+        <div class="jp-empty">
+            <i class="fa fa-bar-chart"/>
+            <span>No data for this period yet</span>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,37 @@
+[options]
+; ---- Odoo 18 Community - production config (Windows) ----
+; Paths
+addons_path = C:\Users\mani\Desktop\jobproof\odoo\odoo18\odoo\addons,C:\Users\mani\Desktop\jobproof\odoo\odoo18\addons,C:\Users\mani\Desktop\jobproof\odoo\custom-addons
+data_dir = C:\Users\mani\Desktop\jobproof\odoo\data
+pg_path = C:\Program Files\PostgreSQL\16\bin
+
+; Security: master password for the database manager (hashed by Odoo on first save)
+admin_passwd = __ODOO_MASTER_PASS__
+
+; Database
+db_host = localhost
+db_port = 5432
+db_user = __ODOO_DB_USER__
+db_password = __ODOO_DB_PASS__
+db_name = live
+dbfilter = ^live$
+list_db = False
+without_demo = all
+
+; HTTP - only reachable locally; the public reaches Odoo through nginx on port 80
+http_interface = 127.0.0.1
+http_port = 8069
+proxy_mode = True
+
+; Windows runs Odoo in threaded mode (prefork workers are Unix-only)
+workers = 0
+max_cron_threads = 2
+limit_time_real = 1200
+
+; Uploads / requests
+limit_request = 8192
+
+; Logging
+logfile = C:\Users\mani\Desktop\jobproof\odoo\logs\odoo.log
+logrotate = True
+log_level = info

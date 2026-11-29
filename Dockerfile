@@ -9,12 +9,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Copy requirements and install custom Python libraries
 COPY requirements.txt /tmp/requirements.txt
-RUN pip3 install --no-cache-dir -r /tmp/requirements.txt
+RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/requirements.txt
 
-# Copy your configuration and custom modules
+# Copy configuration and custom addons folder
 COPY ./odoo.conf /etc/odoo/odoo.conf
-COPY ./custom_addons /mnt/extra-addons
+COPY ./custom-addons /mnt/extra-addons
 
+# Ensure odoo user owns the custom directories and config
 RUN chown -R odoo:odoo /mnt/extra-addons /etc/odoo/odoo.conf
 
 USER odoo

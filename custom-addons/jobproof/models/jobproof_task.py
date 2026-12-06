@@ -1097,3 +1097,22 @@ class JobproofTask(models.Model):
                 if code in by_code:
                     by_code[code].apply_mobile_value(value)
         return True
+
+    def action_release_to_inspector(self):
+        """Release an individual draft inspection task to its assigned inspector."""
+        for task in self:
+            if task.state != 'draft':
+                continue
+            if not task.inspector_id:
+                raise UserError(_("Please assign an Inspector before releasing this inspection."))
+
+            task.write({'state': 'assigned'})
+
+            # Keep parent job in sync if it was still in draft
+            if task.job_id and task.job_id.state == 'draft':
+                task.job_id.write({'state': 'assigned'})
+
+            task.message_post(
+                body=_("Inspection released to inspector: %s") % (task.inspector_id.name or '')
+            )
+        return True

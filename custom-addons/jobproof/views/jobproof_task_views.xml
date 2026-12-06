@@ -77,6 +77,11 @@
                             icon="fa-exchange"
                             invisible="state != 'assigned'"
                             groups="jobproof.group_jobproof_coordinator"/>
+                    <button name="action_release_to_inspector" 
+                            string="Release To Inspector" 
+                            type="object" 
+                            class="btn-primary" 
+                            invisible="state != 'draft'"/>
                     <button name="action_open_postpone" type="object" string="Postpone"
                             icon="fa-calendar"
                             invisible="not id or state not in ('draft','assigned','in_progress','rejected')"

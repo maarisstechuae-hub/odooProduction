@@ -1,12 +1,11 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+﻿
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <template id="jobproof_backend_favicon"
               inherit_id="web.layout"
               name="JobProof Backend Favicon">
-        <xpath expr="//link[@rel='shortcut icon']" position="replace">
-            <link rel="shortcut icon"
-                  type="image/x-icon"
-                  href="/jobproof_favicon/static/src/img/company.ico"/>
+        <xpath expr="//link[@rel='shortcut icon']" position="attributes">
+            <attribute name="t-att-href">'/jobproof_favicon/static/src/img/company.ico'</attribute>
         </xpath>
     </template>
 </odoo>

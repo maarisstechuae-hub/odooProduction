@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="jobproof_backend_favicon"
+              inherit_id="web.layout"
+              name="JobProof Backend Favicon">
+        <xpath expr="//link[@rel='shortcut icon']" position="replace">
+            <link rel="shortcut icon"
+                  type="image/x-icon"
+                  href="https://checklist.allianceinfinite.com/web/static/img/favicon.ico?v=4"/>
+        </xpath>
+    </template>
+</odoo>

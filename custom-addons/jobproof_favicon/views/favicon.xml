@@ -6,7 +6,7 @@
         <xpath expr="//link[@rel='shortcut icon']" position="replace">
             <link rel="shortcut icon"
                   type="image/x-icon"
-                  href="https://checklist.allianceinfinite.com/web/static/img/favicon.ico"/>
+                  href="/jobproof_favicon/static/src/img/company.ico"/>
         </xpath>
     </template>
 </odoo>

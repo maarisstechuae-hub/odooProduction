@@ -112,9 +112,10 @@ def _drawing_run(rel_id, number, width_emu, height_emu):
 
 
 class _Filler:
-    def __init__(self, archive, values):
+    def __init__(self, archive, values, remarks_by_code=None):
         self.archive = archive
         self.values = {self.norm(k): v for k, v in values.items()}
+        self.remarks_by_code = remarks_by_code or {}
         self.media = {}            # zip path -> bytes
         self.rels = {}             # part rels path -> [(rid, target)]
         self.counter = 0
@@ -151,6 +152,9 @@ class _Filler:
     def fill_part(self, part, xml, signatures=()):
         root = etree.fromstring(xml)
         changed = False
+        if self.remarks_by_code and part == 'word/document.xml':
+            if self._fill_table_row_remarks(root):
+                changed = True
         for paragraph in root.iter('{%s}p' % W):
             if self.fill_paragraph(part, paragraph):
                 changed = True
@@ -270,9 +274,51 @@ class _Filler:
                     rel_id, width, height = image
                     run.addnext(_drawing_run(rel_id, 9000 + self.counter, width, height))
         return True
+    def _fill_table_row_remarks(self, root):
+        """Replace {{default_remark}} per row with the matching question's remark."""
+        changed = False
+        t_tag = '{%s}t' % W
+
+        for row in root.iter('{%s}tr' % W):
+            # Gather all text in this row to identify which question code is present
+            row_text = ''.join(t.text or '' for t in row.iter(t_tag))
+
+            if '{{default_remark}}' not in row_text:
+                continue
+
+            # Identify which question code placeholder sits in this row
+            matched_code = None
+            for code in self.remarks_by_code:
+                if f'{{{{{code}}}}}' in row_text:
+                    matched_code = code
+                    break
+
+            # If matched, fetch the remark; otherwise clear the tag
+            remark_val = str(self.remarks_by_code.get(matched_code) or '') if matched_code else ''
+
+            # Direct replacement in any <w:t> element containing {{default_remark}}
+            for t in row.iter(t_tag):
+                if t.text and '{{default_remark}}' in t.text:
+                    t.text = t.text.replace('{{default_remark}}', remark_val)
+                    changed = True
+
+            # Fallback if Word split {{default_remark}} across multiple XML runs inside a cell
+            row_check = ''.join(t.text or '' for t in row.iter(t_tag))
+            if '{{default_remark}}' in row_check:
+                for cell in row.iter('{%s}tc' % W):
+                    cell_text = ''.join(t.text or '' for t in cell.iter(t_tag))
+                    if '{{default_remark}}' in cell_text:
+                        nodes = list(cell.iter(t_tag))
+                        if nodes:
+                            nodes[0].text = cell_text.replace('{{default_remark}}', remark_val)
+                            for extra_node in nodes[1:]:
+                                extra_node.text = ''
+                            changed = True
+
+        return changed
 
 
-def fill_docx(content, values, signatures=()):
+def fill_docx(content, values, signatures=(), remarks_by_code=None):
     """Return the .docx `content` with every known {{placeholder}} filled in.
 
     `values` maps a placeholder name to text, or to a DocxImage. Placeholders
@@ -280,7 +326,7 @@ def fill_docx(content, values, signatures=()):
     `signatures` (SignatureBlock) are placed by their label in the body.
     """
     source = zipfile.ZipFile(io.BytesIO(content))
-    filler = _Filler(source, values)
+    filler = _Filler(source, values,remarks_by_code=remarks_by_code)
     parts = {}
     for name in source.namelist():
         data = source.read(name)
@@ -342,3 +388,4 @@ def docx_to_pdf(content, timeout=120):
             raise RuntimeError('The Word report could not be converted to PDF.')
         with open(target, 'rb') as handle:
             return handle.read()
+

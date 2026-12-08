@@ -843,8 +843,14 @@ class JobproofTask(models.Model):
         template = self._document_template()
         if not template:
             raise UserError(_('No Word report template is set up for the checklist of %s.', self.name))
+
+        remarks_by_code = {
+        a.question_id.code: (a.remark or '') 
+        for a in self.answer_ids if a.question_id.code
+        }
+       
         content = fill_docx(template._document_bytes(), self._document_values(template),
-                            signatures=self._signature_blocks(template))
+                            signatures=self._signature_blocks(template),remarks_by_code=remarks_by_code)
         return content, '%s.docx' % (self.name or 'checklist').replace('/', '-')
 
     def _inspector_signature(self):

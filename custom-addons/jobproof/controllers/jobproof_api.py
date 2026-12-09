@@ -312,3 +312,23 @@ class JobproofApi(http.Controller):
             'success': True,
             'customers': [{'id': p.id, 'name': p.display_name} for p in partners],
         })
+
+    @http.route('/api/v1/jp/app-version', type='http', auth='public',
+                methods=['GET'], csrf=False)
+    def mobile_app_version(self, **kwargs):
+        params = request.env['ir.config_parameter'].sudo()
+        latest_version = params.get_param('jobproof.mobile_latest_version', '1.5.0')
+        apk_url = params.get_param(
+            'jobproof.mobile_apk_url',
+            '%s/jobproof/static/app/siteproof.apk' % request.httprequest.host_url.rstrip('/')
+        )
+        force_update = params.get_param('jobproof.mobile_force_update', 'False') == 'True'
+        payload = {
+            'latest_version': latest_version.strip(),
+            'apk_url': apk_url.strip(),
+            'force_update': force_update,
+        }
+        return request.make_response(
+            json.dumps(payload),
+            headers=[('Content-Type', 'application/json'), ('Cache-Control', 'no-store')]
+        )

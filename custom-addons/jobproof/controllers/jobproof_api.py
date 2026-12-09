@@ -63,6 +63,9 @@ class JobproofApi(http.Controller):
     @http.route('/api/v1/jp/login', type='http', auth='public',
                 methods=['POST'], csrf=False, cors='*')
     def login(self, **kwargs):
+        version_err = self._check_app_version()
+        if version_err:
+            return version_err
         payload = read_json_body()
         if payload is None:
             return api_error('Malformed JSON body.')
@@ -98,6 +101,9 @@ class JobproofApi(http.Controller):
     @inspector_required
     def list_tasks(self, employee, **kwargs):
         """Everything assigned to this inspector, newest job first."""
+        version_err = self._check_app_version()
+        if version_err:
+            return version_err
         tasks = request.env['jobproof.task'].sudo().search([
             ('inspector_id', '=', employee.id),
             ('state', 'not in', ('cancelled',)),
@@ -332,3 +338,18 @@ class JobproofApi(http.Controller):
             json.dumps(payload),
             headers=[('Content-Type', 'application/json'), ('Cache-Control', 'no-store')]
         )
+
+    def _check_app_version(self):
+        """Block old 1.5.0 builds that do not send X-App-Version."""
+        app_ver = request.httprequest.headers.get('X-App-Version')
+        if not app_ver:
+            params = request.env['ir.config_parameter'].sudo()
+            latest = params.get_param('jobproof.mobile_latest_version', '1.5.2')
+            apk_url = params.get_param('jobproof.mobile_apk_url', '')
+            return api_error(
+                'App update required (v%s). Download and install the latest APK here:\n%s'
+                % (latest, apk_url),
+                status=400,
+                code='update_required',
+            )
+        return None

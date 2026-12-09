@@ -344,12 +344,29 @@ class JobproofApi(http.Controller):
         app_ver = request.httprequest.headers.get('X-App-Version')
         if not app_ver:
             params = request.env['ir.config_parameter'].sudo()
-            latest = params.get_param('jobproof.mobile_latest_version', '1.5.2')
-            apk_url = params.get_param('jobproof.mobile_apk_url', '')
+            latest = params.get_param('jobproof.mobile_latest_version', '1.5.1')
+            short_url = '%s/app' % request.httprequest.host
             return api_error(
-                'App update required (v%s). Download and install the latest APK here:\n%s'
-                % (latest, apk_url),
-                status=400,
-                code='update_required',
-            )
+            'Update required (v%s).\nOpen Chrome and type:\n%s'
+            % (latest, short_url),
+            status=400,
+            code='update_required',
+          )
         return None
+
+    @http.route('/app', type='http', auth='public', methods=['GET'], csrf=False)
+    def download_latest_apk(self, **kwargs):
+        apk_url = request.env['ir.config_parameter'].sudo().get_param(
+            'jobproof.mobile_apk_url', ''
+        ).strip()
+        if not apk_url:
+            return request.not_found()
+        return request.redirect(apk_url, code=302)
+
+    @http.route('/app', type='http', auth='public', methods=['GET'], csrf=False)
+    def app_download(self, **kwargs):
+        params = request.env['ir.config_parameter'].sudo()
+        apk_url = params.get_param('jobproof.mobile_apk_url', '').strip()
+        if not apk_url:
+         return request.not_found()
+        return request.redirect(apk_url, code=302, local=False)

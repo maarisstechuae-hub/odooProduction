@@ -63,9 +63,6 @@ class JobproofApi(http.Controller):
     @http.route('/api/v1/jp/login', type='http', auth='public',
                 methods=['POST'], csrf=False, cors='*')
     def login(self, **kwargs):
-        version_err = self._check_app_version()
-        if version_err:
-            return version_err
         payload = read_json_body()
         if payload is None:
             return api_error('Malformed JSON body.')
@@ -101,9 +98,6 @@ class JobproofApi(http.Controller):
     @inspector_required
     def list_tasks(self, employee, **kwargs):
         """Everything assigned to this inspector, newest job first."""
-        version_err = self._check_app_version()
-        if version_err:
-            return version_err
         tasks = request.env['jobproof.task'].sudo().search([
             ('inspector_id', '=', employee.id),
             ('state', 'not in', ('cancelled',)),
@@ -353,15 +347,6 @@ class JobproofApi(http.Controller):
             code='update_required',
           )
         return None
-
-    @http.route('/app', type='http', auth='public', methods=['GET'], csrf=False)
-    def download_latest_apk(self, **kwargs):
-        apk_url = request.env['ir.config_parameter'].sudo().get_param(
-            'jobproof.mobile_apk_url', ''
-        ).strip()
-        if not apk_url:
-            return request.not_found()
-        return request.redirect(apk_url, code=302)
 
     @http.route('/app', type='http', auth='public', methods=['GET'], csrf=False)
     def app_download(self, **kwargs):

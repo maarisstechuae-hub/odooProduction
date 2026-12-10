@@ -328,7 +328,7 @@ class JobproofApi(http.Controller):
             'jobproof.mobile_apk_url',
             '%s/jobproof/static/app/siteproof.apk' % request.httprequest.host_url.rstrip('/')
         )
-        force_update = params.get_param('jobproof.mobile_force_update', 'False') == 'True'
+        force_update = params.get_param('jobproof.mobile_force_update', 'False').strip().lower() == 'true'
         payload = {
             'latest_version': latest_version.strip(),
             'apk_url': apk_url.strip(),

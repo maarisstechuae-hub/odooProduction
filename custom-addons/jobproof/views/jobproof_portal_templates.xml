@@ -316,6 +316,136 @@
         </div>
     </template>
 
+    <template id="portal_doc_token_input" name="Document Cell Input">
+        <t t-if="tok['type'] == 'field'">
+            <t t-set="code" t-value="tok['code']"/>
+            <t t-set="qtype" t-value="tok['qtype']"/>
+            <t t-set="ans" t-value="answers_by_code.get(code)"/>
+
+            <t t-if="qtype == 'pass_fail'">
+                <div class="o_jp_ws_radios">
+                    <t t-foreach="[('pass','Pass'),('fail','Fail'),('na','N.A.')]" t-as="opt">
+                        <label t-attf-class="o_jp_ws_radio o_jp_ws_radio--#{opt[0]}">
+                            <input type="radio" t-attf-name="v_#{code}" t-att-value="opt[0]"
+                                   t-att-checked="ans and ans.verdict == opt[0] and 'checked' or None"/>
+                            <span t-out="opt[1]"/>
+                        </label>
+                    </t>
+                </div>
+            </t>
+            <t t-elif="qtype == 'yesno'">
+                <div class="o_jp_ws_radios">
+                    <t t-set="answered" t-value="ans and ans.is_answered()"/>
+                    <t t-foreach="[('1', 'Yes'), ('0', 'No')]" t-as="opt">
+                        <label class="o_jp_ws_radio">
+                            <input type="radio" t-attf-name="v_#{code}" t-att-value="opt[0]"
+                                   t-att-checked="answered and (ans.value_bool == (opt[0] == '1')) and 'checked' or None"/>
+                            <span t-out="opt[1]"/>
+                        </label>
+                    </t>
+                </div>
+            </t>
+            <t t-elif="qtype == 'select' and ans">
+                <select class="o_jp_ws_input" t-attf-name="v_#{code}">
+                    <option value="">Choose…</option>
+                    <t t-foreach="ans.question_id.get_options()" t-as="opt">
+                        <option t-att-value="opt" t-out="opt"
+                                t-att-selected="opt == ans.value_text and 'selected' or None"/>
+                    </t>
+                </select>
+            </t>
+            <t t-elif="qtype == 'date'">
+                <input class="o_jp_ws_input" type="date" t-attf-name="v_#{code}"
+                       t-att-value="ans and ans.value_date or ''"/>
+            </t>
+            <t t-elif="qtype == 'textarea'">
+                <textarea class="o_jp_ws_input o_jp_ws_area"
+                          t-attf-name="v_#{code}"><t t-out="ans and ans.value_text or ''"/></textarea>
+            </t>
+            <t t-elif="qtype == 'checklist_item' and ans">
+                <t t-set="checked_values" t-value="[v.strip() for v in (ans.value_text or '').split(',') if v.strip()]"/>
+                <div class="d-flex flex-wrap gap-2">
+                    <t t-foreach="ans.question_id.get_options()" t-as="opt">
+                        <label class="d-flex align-items-center gap-1 m-0">
+                            <input type="checkbox" t-attf-name="v_#{code}" t-att-value="opt"
+                                   t-att-checked="opt in checked_values and 'checked' or None"/>
+                            <span t-out="opt"/>
+                        </label>
+                    </t>
+                </div>
+            </t>
+            <t t-elif="qtype == 'photo'">
+                <div class="o_jp_ws_photo" t-att-data-jp-photo="'v_%s' % code"
+                     t-att-data-jp-has="ans and ans.attachment and '1' or None">
+                    <img t-if="ans and ans.attachment" class="o_jp_ws_photo_img"
+                         t-attf-src="/jobproof/task/#{task.id}/attachment/#{code}" alt=""/>
+                    <img t-else="" class="o_jp_ws_photo_img d-none" alt=""/>
+                    <input type="hidden" t-attf-name="v_#{code}"/>
+                    <label class="o_jp_ws_btn o_jp_ws_btn--ghost o_jp_ws_btn--sm">
+                        <i class="fa fa-camera"/>
+                        <span t-out="ans and ans.attachment and 'Replace' or 'Photo'"/>
+                        <input type="file" accept="image/*" capture="environment" class="d-none"/>
+                    </label>
+                </div>
+            </t>
+            <t t-elif="qtype == 'attachment'">
+                <div class="o_jp_ws_file" data-jp-file="1"
+                     t-att-data-jp-has="ans and ans.attachment and '1' or None">
+                    <a t-if="ans and ans.attachment" class="o_jp_ws_filelink" target="_blank"
+                       t-attf-href="/jobproof/task/#{task.id}/attachment/#{code}?download=1">
+                        <i class="fa fa-paperclip"/> <t t-out="ans.attachment_name or 'File'"/>
+                    </a>
+                    <span class="o_jp_ws_filename" data-jp-filename="1"/>
+                    <label class="o_jp_ws_btn o_jp_ws_btn--ghost o_jp_ws_btn--sm">
+                        <i class="fa fa-paperclip"/>
+                        <span t-out="ans and ans.attachment and 'Replace' or 'Attach'"/>
+                        <input type="file" t-attf-name="f_#{code}" class="d-none"/>
+                    </label>
+                </div>
+            </t>
+            <t t-elif="qtype == 'signature'">
+                <img t-if="ans and ans.attachment" class="o_jp_ws_photo_img"
+                     t-attf-src="/jobproof/task/#{task.id}/attachment/#{code}" alt=""/>
+                <t t-call="jobproof.portal_signature_pad">
+                    <t t-set="field" t-value="'v_%s' % code"/>
+                </t>
+            </t>
+            <t t-else="">
+                <input class="o_jp_ws_input"
+                       t-att-type="qtype in ('number','decimal') and 'number' or 'text'"
+                       t-att-step="qtype == 'decimal' and '0.01' or None"
+                       t-att-inputmode="qtype in ('number','decimal') and 'decimal' or None"
+                       t-attf-name="v_#{code}" t-att-value="ans and ans.value_text or ''"/>
+            </t>
+        </t>
+
+        <!-- System fields mapped inside the Word template -->
+        <t t-elif="tok['type'] == 'system'">
+            <t t-set="sf" t-value="tok['field']"/>
+            <input t-if="sf == 'customer'" class="o_jp_ws_input" name="customer_name"
+                   t-att-value="task.customer_name or ''"/>
+            <input t-elif="sf == 'location'" class="o_jp_ws_input" name="location"
+                   t-att-value="task.location or ''"/>
+            <input t-elif="sf == 'inspection_date'" class="o_jp_ws_input" type="date" name="inspection_date"
+                   t-att-value="task.inspection_date or ''"/>
+            <input t-elif="sf == 'timesheet_number'" class="o_jp_ws_input" name="timesheet_number"
+                   t-att-value="task.timesheet_number or ''"/>
+            <span t-elif="sf == 'job_number'" t-out="task.job_id.name"/>
+            <span t-elif="sf == 'legacy_number'" t-out="task.legacy_number"/>
+            <span t-elif="sf == 'inspection_number'" t-out="task.name"/>
+            <span t-elif="sf == 'equipment'" t-out="task.equipment_id.name"/>
+            <span t-elif="sf == 'equipment_code'" t-out="task.equipment_id.code"/>
+            <span t-elif="sf == 'serial_number'" t-out="task.equipment_id.serial_number"/>
+            <span t-elif="sf == 'manufacturer'" t-out="task.equipment_id.manufacturer"/>
+            <span t-elif="sf == 'model'" t-out="task.equipment_id.model_name"/>
+            <span t-elif="sf == 'capacity'" t-out="task.equipment_id.capacity"/>
+            <span t-elif="sf == 'operator'" t-out="task.operator_name"/>
+            <span t-elif="sf == 'inspector'" t-out="task.inspector_id.name"/>
+            <span t-elif="sf == 'inspector_code'" t-out="task.inspector_id.jobproof_code"/>
+            <span t-elif="sf == 'checklist_title'" t-out="task.template_id.title"/>
+        </t>
+    </template>
+
     <template id="portal_task_form" name="SiteProof Checklist">
         <t t-call="jobproof.portal_layout">
             <t t-set="title">Checklist</t>
@@ -366,11 +496,99 @@
                     </div>
                 </div>
 
+                <!-- Collect question codes from all OTHER sections so their tables are not rendered inside General Details -->
+                <t t-set="other_section_codes" t-value="[]"/>
+                <t t-foreach="sections" t-as="sec">
+                    <t t-if="(sec['title'] or '').strip().lower() != 'general details'">
+                        <t t-foreach="sec['answers']" t-as="a">
+                            <t t-set="other_section_codes" t-value="other_section_codes + [a.question_id.code]"/>
+                        </t>
+                    </t>
+                </t>
+
                 <t t-foreach="sections" t-as="section">
-                    <div class="o_jp_ws_sec">
-                        <small>Section <t t-out="section_index + 1"/></small>
-                        <h3 t-out="section['title']"/>
-                    </div>
+                    <t t-set="is_general_details"
+                       t-value="doc_blocks and (section['title'] or '').strip().lower() == 'general details'"/>
+
+                    <!-- 1. If heading is "General Details" -> show Word document table format -->
+                   <t t-if="is_general_details">
+                        <div class="o_jp_ws_sec">
+                            <small>Section <t t-out="section_index + 1"/></small>
+                            <h3 t-out="section['title']"/>
+                        </div>
+                        <div class="o_jp_ws_card" style="overflow-x:auto;">
+                            <t t-set="gd_codes" t-value="[a.question_id.code for a in section['answers']]"/>
+                            <t t-foreach="doc_blocks" t-as="block">
+                                <t t-set="block_codes" t-value="[]"/>
+                                <t t-set="has_system" t-value="False"/>
+                                <t t-if="block['kind'] == 'paragraph'">
+                                    <t t-foreach="block['tokens']" t-as="t">
+                                        <t t-if="t.get('code')">
+                                            <t t-set="block_codes" t-value="block_codes + [t.get('code')]"/>
+                                        </t>
+                                        <t t-if="t.get('type') == 'system'">
+                                            <t t-set="has_system" t-value="True"/>
+                                        </t>
+                                    </t>
+                                </t>
+                                <t t-elif="block['kind'] == 'table'">
+                                    <t t-foreach="block['rows']" t-as="r">
+                                        <t t-foreach="r" t-as="c">
+                                            <t t-foreach="c['tokens']" t-as="t">
+                                                <t t-if="t.get('code')">
+                                                    <t t-set="block_codes" t-value="block_codes + [t.get('code')]"/>
+                                                </t>
+                                                <t t-if="t.get('type') == 'system'">
+                                                    <t t-set="has_system" t-value="True"/>
+                                                </t>
+                                            </t>
+                                        </t>
+                                    </t>
+                                </t>
+
+                                <!-- Render if it contains any General Details question OR system fields (without other sections' questions) -->
+                                <t t-if="any(code in gd_codes for code in block_codes) or (has_system and not any(code in other_section_codes for code in block_codes))">
+                                    <p t-if="block['kind'] == 'paragraph'" class="mb-2">
+                                        <t t-foreach="block['tokens']" t-as="tok">
+                                            <span t-if="tok['kind'] == 'text'" t-out="tok['value']"/>
+                                            <t t-elif="tok['kind'] == 'placeholder'">
+                                                <t t-call="jobproof.portal_doc_token_input"/>
+                                            </t>
+                                        </t>
+                                    </p>
+
+                                    <table t-elif="block['kind'] == 'table'" class="table table-bordered table-sm align-middle mb-3" style="border-color:#cbd5e1;">
+                                        <tbody>
+                                            <tr t-foreach="block['rows']" t-as="row">
+                                                <td t-foreach="row" t-as="cell" t-att-colspan="cell['colspan']" style="padding:6px 8px;">
+                                                    <t t-foreach="cell['tokens']" t-as="tok">
+                                                        <span t-if="tok['kind'] == 'text'" style="white-space:pre-line;" t-out="tok['value']"/>
+                                                        <t t-elif="tok['kind'] == 'placeholder'">
+                                                            <t t-call="jobproof.portal_doc_token_input"/>
+                                                        </t>
+                                                        <t t-elif="tok['kind'] == 'remark' and tok.get('code')">
+                                                            <t t-set="ans" t-value="answers_by_code.get(tok['code'])"/>
+                                                            <input class="o_jp_ws_input"
+                                                                   t-attf-name="r_#{tok['code']}"
+                                                                   t-att-value="ans and ans.remark or ''"
+                                                                   placeholder="Remark (optional)"/>
+                                                        </t>
+                                                    </t>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </t>
+                            </t>
+                        </div>
+                    </t>
+
+                    <!-- 2. All other sections -> follow the previous one-by-one card order -->
+                    <t t-else="">
+                        <div class="o_jp_ws_sec">
+                            <small>Section <t t-out="section_index + 1"/></small>
+                            <h3 t-out="section['title']"/>
+                        </div>
                         <t t-foreach="section['answers']" t-as="answer">
                             <t t-set="q" t-value="answer.question_id"/>
                             <div class="o_jp_ws_q o_jp_ws_qcard" t-att-data-jp-required="q.required and q.question_type or None"
@@ -396,7 +614,6 @@
                                     </div>
                                 </t>
                                 <t t-elif="q.question_type == 'yesno'">
-                                    <!-- Nothing ticked posts nothing: untouched stays unanswered. -->
                                     <div class="o_jp_ws_radios">
                                         <t t-set="answered" t-value="answer.is_answered()"/>
                                         <t t-foreach="[('1', 'Yes'), ('0', 'No')]" t-as="opt">
@@ -474,19 +691,19 @@
                                     </t>
                                 </t>
                                 <t t-elif="q.question_type == 'checklist_item'">
-        <t t-set="checked_values" t-value="[v.strip() for v in (answer.value_text or '').split(',') if v.strip()]"/>
-    <div class="d-flex flex-column gap-2 mt-2">
-        <t t-foreach="q.get_options()" t-as="opt">
-            <label class="d-flex align-items-center gap-2 m-0 cursor-pointer">
-                <input type="checkbox"
-                       t-attf-name="v_#{q.code}"
-                       t-att-value="opt"
-                       t-att-checked="opt in checked_values and 'checked' or None"/>
-                <span t-out="opt"/>
-            </label>
-        </t>
-    </div>
-</t> 
+                                    <t t-set="checked_values" t-value="[v.strip() for v in (answer.value_text or '').split(',') if v.strip()]"/>
+                                    <div class="d-flex flex-column gap-2 mt-2">
+                                        <t t-foreach="q.get_options()" t-as="opt">
+                                            <label class="d-flex align-items-center gap-2 m-0 cursor-pointer">
+                                                <input type="checkbox"
+                                                       t-attf-name="v_#{q.code}"
+                                                       t-att-value="opt"
+                                                       t-att-checked="opt in checked_values and 'checked' or None"/>
+                                                <span t-out="opt"/>
+                                            </label>
+                                        </t>
+                                    </div>
+                                </t>
                                 <t t-else="">
                                     <input class="o_jp_ws_input"
                                            t-att-type="q.question_type in ('number','decimal') and 'number' or 'text'"
@@ -500,6 +717,7 @@
                                        placeholder="Remark (optional)"/>
                             </div>
                         </t>
+                    </t>
                 </t>
 
                 <div class="o_jp_ws_section">Signatures</div>

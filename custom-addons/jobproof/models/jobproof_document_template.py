@@ -305,6 +305,97 @@ class JobproofDocumentTemplate(models.Model):
         self.write({'state': 'draft'})
         return True
 
+    def parse_layout_blocks(self):
+        """Parse word/document.xml into ordered paragraph and table blocks for HTML rendering."""
+        self.ensure_one()
+        archive = zipfile.ZipFile(io.BytesIO(self._document_bytes()))
+        parser = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
+        root = etree.fromstring(archive.read('word/document.xml'), parser)
+        body = root.find('{%s}body' % WORD_NS)
+        if body is None:
+            return []
+
+        mapped = {}
+        for line in self.placeholder_ids:
+            if line.mapping_type == 'field' and line.question_id:
+                mapped[line.key] = {
+                    'type': 'field',
+                    'code': line.question_id.code,
+                    'qtype': line.question_id.question_type,
+                }
+            elif line.mapping_type == 'system' and line.system_field:
+                mapped[line.key] = {
+                    'type': 'system',
+                    'field': line.system_field,
+                }
+
+        blocks = []
+        for child in body:
+            if child.tag == '{%s}p' % WORD_NS:
+                text = ''.join(t.text or '' for t in child.iter('{%s}t' % WORD_NS)).strip()
+                if text:
+                    blocks.append({
+                        'kind': 'paragraph',
+                        'tokens': self._tokenize_text(text, mapped),
+                    })
+            elif child.tag == '{%s}tbl' % WORD_NS:
+                rows = []
+                for tr in child.iter('{%s}tr' % WORD_NS):
+                    cells = []
+                    row_code = None
+                    for tc in tr.iter('{%s}tc' % WORD_NS):
+                        tc_pr = tc.find('{%s}tcPr' % WORD_NS)
+                        grid_span = 1
+                        if tc_pr is not None:
+                            gs = tc_pr.find('{%s}gridSpan' % WORD_NS)
+                            if gs is not None:
+                                try:
+                                    grid_span = int(gs.get('{%s}val' % WORD_NS, 1))
+                                except (TypeError, ValueError):
+                                    grid_span = 1
+
+                        cell_text = '\n'.join(
+                            ''.join(t.text or '' for t in p.iter('{%s}t' % WORD_NS))
+                            for p in tc.iter('{%s}p' % WORD_NS)
+                        ).strip()
+                        tokens = self._tokenize_text(cell_text, mapped)
+                        for tok in tokens:
+                            if tok.get('kind') == 'placeholder' and tok.get('type') == 'field':
+                                row_code = tok.get('code')
+                                break
+                        cells.append({
+                            'colspan': grid_span,
+                            'tokens': tokens,
+                        })
+                    # Attach the row's question code to any {{default_remark}} token in the same row
+                    if row_code:
+                        for cell in cells:
+                            for tok in cell['tokens']:
+                                if tok.get('kind') == 'remark':
+                                    tok['code'] = row_code
+                    rows.append(cells)
+                blocks.append({'kind': 'table', 'rows': rows})
+        return blocks
+
+    def _tokenize_text(self, text, mapped):
+        """Split cell/paragraph text into static strings and interactive placeholder tokens."""
+        tokens = []
+        last = 0
+        for match in PLACEHOLDER.finditer(text):
+            if match.start() > last:
+                tokens.append({'kind': 'text', 'value': text[last:match.start()]})
+            key = match.group(1).strip()
+            if key == 'default_remark':
+                tokens.append({'kind': 'remark'})
+            elif key in mapped:
+                tokens.append({'kind': 'placeholder', 'key': key, **mapped[key]})
+            else:
+                tokens.append({'kind': 'text', 'value': match.group(0)})
+            last = match.end()
+        if last < len(text):
+            tokens.append({'kind': 'text', 'value': text[last:]})
+        return tokens
+
 
 class JobproofDocumentPlaceholder(models.Model):
     """One {{blank}} in a Word template and what fills it."""

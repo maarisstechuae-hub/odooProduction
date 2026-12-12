@@ -245,6 +245,7 @@ class JobproofPortal(http.Controller):
         return request.redirect('/jobproof/task/%s/fill%s' % (
             task.id, '?copied=1' if notice else ''))
 
+
     @http.route('/jobproof/task/<int:task_id>/fill', type='http', auth='public',
                 methods=['GET'], website=True, sitemap=False)
     @portal_inspector_required
@@ -259,7 +260,9 @@ class JobproofPortal(http.Controller):
             return request.redirect('/jobproof/task/%s' % task.id)
         return request.render('jobproof.portal_task_form', self._values(
             employee, tab=None, counts=self._counts(self._my_tasks(employee)),
-            task=task, sections=task.answers_by_section(), saved=saved,
+            task=task, sections=task.answers_by_section(),
+            **self._form_layout_values(task),
+            saved=saved,
             copied=copied and task._previous_inspection(), error=error))
 
     @http.route('/jobproof/task/<int:task_id>/save', type='http',
@@ -286,17 +289,23 @@ class JobproofPortal(http.Controller):
         except UserError as exc:
             return request.render('jobproof.portal_task_form', self._values(
                 employee, tab=None, counts=self._counts(self._my_tasks(employee)),
-                task=task, sections=task.answers_by_section(), error=str(exc)))
+                task=task, sections=task.answers_by_section(),
+                **self._form_layout_values(task),
+                error=str(exc)))
         except Exception as exc:  # noqa: BLE001 - never show a 500 to a visitor
             _logger.exception('Portal save failed for task %s', task_id)
             return request.render('jobproof.portal_task_form', self._values(
                 employee, tab=None, counts=self._counts(self._my_tasks(employee)),
                 task=task, sections=task.answers_by_section(),
+                **self._form_layout_values(task),
                 error=_('Could not save: %s', exc)))
 
         if submit:
             return request.redirect('/jobproof/tasks?submitted=%s' % task.id)
         return request.redirect('/jobproof/task/%s/fill?saved=1' % task.id)
+
+
+
 
     @http.route('/jobproof/task/<int:task_id>/discard', type='http',
                 auth='public', methods=['POST'], website=True, csrf=True)
@@ -353,6 +362,12 @@ class JobproofPortal(http.Controller):
             ('Content-Disposition', '%s; filename="%s"' % (disposition, filename)),
         ])
 
+    def _form_layout_values(self, task):
+        doc_template = task._document_template()
+        return {
+            'doc_blocks': doc_template.parse_layout_blocks() if doc_template else False,
+            'answers_by_code': {a.question_id.code: a for a in task.answer_ids},
+        }
     # ------------------------------------------------------------------
     # Profile
     # ------------------------------------------------------------------

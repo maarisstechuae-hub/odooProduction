@@ -1026,6 +1026,8 @@ class JobproofTask(models.Model):
         }
         if include_checklist and self.template_id:
             self.build_answer_sheet()
+            doc_template = self._document_template()
+            payload['doc_blocks'] = doc_template.parse_layout_blocks() if doc_template else []
             payload['checklist'] = self.template_id.to_mobile_dict()
             payload['answers'] = {
                 a.question_id.code: a.to_mobile_value() for a in self.answer_ids}

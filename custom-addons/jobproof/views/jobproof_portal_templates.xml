@@ -326,7 +326,7 @@
                 <t t-if="task.equipment_id.serial_number"> &#183; serial <t t-out="task.equipment_id.serial_number"/></t>
             </p>
 
-            <div t-if="saved" class="o_jp_ws_alert o_jp_ws_ok"><b>Draft saved.</b> Find it again under Drafts.</div>
+            <div t-if="saved and not review" class="o_jp_ws_alert o_jp_ws_ok"><b>Draft saved.</b> Find it again under Drafts.</div>
             <div t-if="copied" class="o_jp_ws_alert o_jp_ws_ok">
                 <b>Copied into a draft.</b> Answers were filled in from <t t-out="copied.name"/>.
                 Photos were not copied - they are evidence of this visit. Check every answer, then submit.
@@ -532,14 +532,50 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="o_jp_ws_actions o_jp_ws_actions--sticky">
+    <div class="o_jp_ws_actions o_jp_ws_actions--sticky">
+    <button type="submit" name="save_draft" value="1"
+            class="o_jp_ws_btn o_jp_ws_btn--ghost"><i class="fa fa-floppy-o"/> Save draft1</button>
+    <button type="submit" name="review_document" value="1"
+            class="o_jp_ws_btn"><i class="fa fa-file-text-o"/> Review document</button>
+    </div>
+                <!-- <div class="o_jp_ws_actions o_jp_ws_actions--sticky">
                     <button type="submit" name="save_draft" value="1"
                             class="o_jp_ws_btn o_jp_ws_btn--ghost"><i class="fa fa-floppy-o"/> Save draft</button>
                     <button type="submit" name="submit_for_approval" value="1"
                             class="o_jp_ws_btn" data-jp-submit="1"><i class="fa fa-paper-plane"/> Submit for approval</button>
-                </div>
+                </div> -->
             </form>
+
+            <div class="modal fade" id="jp_review_modal" tabindex="-1" aria-hidden="true"
+     t-att-data-jp-review-url="'/jobproof/task/%s/certificate?preview=1' % task.id"
+     t-att-data-jp-auto-open="review and '1' or None">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content" style="height: 90vh;">
+            <div class="modal-header">
+                <h5 class="modal-title">Review document</h5>
+                <a class="o_jp_ws_link ms-3 d-md-none jp_review_newtab" target="_blank" href="#">Open in new tab</a>
+                <button type="submit" name="submit_for_approval" value="1"
+                        class="o_jp_ws_btn ms-auto me-2" data-jp-submit="1">
+                    <i class="fa fa-paper-plane"/> Submit for approval1</button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"/>
+            </div>
+            <div class="modal-body p-0 position-relative">
+                <div class="jp_review_loader position-absolute top-0 bottom-0 start-0 end-0 d-flex flex-column align-items-center justify-content-center bg-white">
+                    <i class="fa fa-spinner fa-spin fa-3x"/>
+                    <span class="mt-2">Preparing document…</span>
+                </div>
+                <iframe class="jp_review_frame w-100 h-100 border-0" title="Document preview"/>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="o_jp_ws_btn o_jp_ws_btn--ghost" data-bs-dismiss="modal">
+                    <i class="fa fa-pencil"/> Back to edit</button>
+                <button type="submit" name="submit_for_approval" value="1"
+                        class="o_jp_ws_btn" data-jp-submit="1">
+                    <i class="fa fa-paper-plane"/> Submit for approval</button>
+            </div>
+        </div>
+    </div>
+</div>
         </t>
     </template>
 

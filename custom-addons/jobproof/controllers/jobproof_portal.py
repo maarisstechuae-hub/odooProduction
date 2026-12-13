@@ -249,7 +249,7 @@ class JobproofPortal(http.Controller):
                 methods=['GET'], website=True, sitemap=False)
     @portal_inspector_required
     def task_form(self, employee, task_id, saved=None, copied=None, error=None,
-                  **kwargs):
+                  review=None,**kwargs):
         task = self._task_for(employee, task_id)
         if not task:
             return request.redirect('/jobproof/tasks')
@@ -260,43 +260,45 @@ class JobproofPortal(http.Controller):
         return request.render('jobproof.portal_task_form', self._values(
             employee, tab=None, counts=self._counts(self._my_tasks(employee)),
             task=task, sections=task.answers_by_section(), saved=saved,
+            review=bool(review),
             copied=copied and task._previous_inspection(), error=error))
 
-    @http.route('/jobproof/task/<int:task_id>/save', type='http',
-                auth='public', methods=['POST'], website=True, csrf=True)
-    @portal_inspector_required
-    def task_save(self, employee, task_id, **post):
-        task = self._task_for(employee, task_id)
-        if not task:
-            return request.redirect('/jobproof/tasks')
-        if task.state not in ('in_progress', 'rejected', 'assigned'):
-            # Frozen for the same reason as in the API: a reviewer must approve
-            # exactly what they read.
-            return request.redirect('/jobproof/task/%s' % task.id)
+@http.route('/jobproof/task/<int:task_id>/save', type='http',
+            auth='public', methods=['POST'], website=True, csrf=True)
+@portal_inspector_required
+def task_save(self, employee, task_id, **post):
+    task = self._task_for(employee, task_id)
+    if not task:
+        return request.redirect('/jobproof/tasks')
+    if task.state not in ('in_progress', 'rejected', 'assigned'):
+        return request.redirect('/jobproof/task/%s' % task.id)
 
-        submit = bool(post.get('submit_for_approval'))
-        try:
-            with request.env.cr.savepoint():
-                payload = self._read_post(task, post)
-                task._apply_mobile_payload(payload)
-                if submit:
-                    task.action_submit()
-                else:
-                    task.action_save_draft()
-        except UserError as exc:
-            return request.render('jobproof.portal_task_form', self._values(
-                employee, tab=None, counts=self._counts(self._my_tasks(employee)),
-                task=task, sections=task.answers_by_section(), error=str(exc)))
-        except Exception as exc:  # noqa: BLE001 - never show a 500 to a visitor
-            _logger.exception('Portal save failed for task %s', task_id)
-            return request.render('jobproof.portal_task_form', self._values(
-                employee, tab=None, counts=self._counts(self._my_tasks(employee)),
-                task=task, sections=task.answers_by_section(),
-                error=_('Could not save: %s', exc)))
+    submit = bool(post.get('submit_for_approval'))
+    review = bool(post.get('review_document'))
+    try:
+        with request.env.cr.savepoint():
+            payload = self._read_post(task, post)
+            task._apply_mobile_payload(payload)
+            if submit:
+                task.action_submit()
+            else:
+                # Save draft and Review document both save the draft
+                task.action_save_draft()
+    except UserError as exc:
+        return request.render('jobproof.portal_task_form', self._values(
+            employee, tab=None, counts=self._counts(self._my_tasks(employee)),
+            task=task, sections=task.answers_by_section(), error=str(exc)))
+    except Exception as exc:  # noqa: BLE001 - never show a 500 to a visitor
+        _logger.exception('Portal save failed for task %s', task_id)
+        return request.render('jobproof.portal_task_form', self._values(
+            employee, tab=None, counts=self._counts(self._my_tasks(employee)),
+            task=task, sections=task.answers_by_section(),
+            error=_('Could not save: %s', exc)))
 
-        if submit:
-            return request.redirect('/jobproof/tasks?submitted=%s' % task.id)
-        return request.redirect('/jobproof/task/%s/fill?saved=1' % task.id)
+    if submit:
+        return request.redirect('/jobproof/tasks?submitted=%s' % task.id)
+    return request.redirect('/jobproof/task/%s/fill?saved=1%s' % (
+        task.id, '&review=1' if review else ''))
 
     @http.route('/jobproof/task/<int:task_id>/discard', type='http',
                 auth='public', methods=['POST'], website=True, csrf=True)
@@ -334,24 +336,55 @@ class JobproofPortal(http.Controller):
              else 'image/png'),
             ('Cache-Control', 'no-store')])
 
+    # @http.route('/jobproof/task/<int:task_id>/certificate', type='http',
+    #             auth='public', methods=['GET'], sitemap=False)
+    # @portal_inspector_required
+    # def task_certificate(self, employee, task_id, download=None, **kwargs):
+    #     """The inspector's own copy of an approved certificate."""
+    #     task = self._task_for(employee, task_id)
+    #     if not task:
+    #         return request.not_found()
+    #     try:
+    #         content, filename = task.certificate_pdf()
+    #     except UserError:
+    #         return request.redirect('/jobproof/task/%s' % task.id)
+    #     disposition = 'attachment' if download else 'inline'
+    #     return request.make_response(content, headers=[
+    #         ('Content-Type', 'application/pdf'),
+    #         ('Content-Length', len(content)),
+    #         ('Content-Disposition', '%s; filename="%s"' % (disposition, filename)),
+    #     ])
+
     @http.route('/jobproof/task/<int:task_id>/certificate', type='http',
-                auth='public', methods=['GET'], sitemap=False)
+            auth='public', methods=['GET'], sitemap=False)
     @portal_inspector_required
-    def task_certificate(self, employee, task_id, download=None, **kwargs):
-        """The inspector's own copy of an approved certificate."""
+    def task_certificate(self, employee, task_id, download=None, preview=None, **kwargs):
+        """The approved certificate, or a draft preview for the Review popup."""
         task = self._task_for(employee, task_id)
         if not task:
             return request.not_found()
+        is_preview = bool(preview)
         try:
-            content, filename = task.certificate_pdf()
-        except UserError:
-            return request.redirect('/jobproof/task/%s' % task.id)
+            content, filename = task.certificate_pdf(preview=is_preview)
+        except UserError as exc:
+            if not is_preview:
+                return request.redirect('/jobproof/task/%s' % task.id)
+            return request.make_response(
+                str(exc), headers=[('Content-Type', 'text/plain; charset=utf-8')], status=400)
+        except Exception:  # noqa: BLE001 - LibreOffice failure / timeout
+            if not is_preview:
+                raise
+            _logger.exception('Draft preview failed for task %s', task_id)
+            return request.make_response(
+                    _('The document could not be prepared. Please try again.'),
+                headers=[('Content-Type', 'text/plain; charset=utf-8')], status=500)
         disposition = 'attachment' if download else 'inline'
         return request.make_response(content, headers=[
-            ('Content-Type', 'application/pdf'),
-            ('Content-Length', len(content)),
-            ('Content-Disposition', '%s; filename="%s"' % (disposition, filename)),
-        ])
+        ('Content-Type', 'application/pdf'),
+        ('Content-Length', len(content)),
+        ('Content-Disposition', '%s; filename="%s"' % (disposition, filename)),
+        ('Cache-Control', 'no-store'),
+    ])
 
     # ------------------------------------------------------------------
     # Profile

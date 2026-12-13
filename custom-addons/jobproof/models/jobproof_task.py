@@ -720,12 +720,25 @@ class JobproofTask(models.Model):
     # ------------------------------------------------------------------
     # Certificate
     # ------------------------------------------------------------------
-    def _assert_issuable(self):
+    # def _assert_issuable(self):
+    #     self.ensure_one()
+    #     if self.state != 'approved':
+    #         raise UserError(_(
+    #             '%s has not been approved yet, so no certificate can be issued.',
+    #             self.name))
+    #     return True
+    
+    def _assert_issuable(self, preview=False):
         self.ensure_one()
+        if preview:
+        # A draft preview is allowed only while the inspector still owns it.
+            if self.state not in ('in_progress', 'rejected'):
+              raise UserError(_('%s is not open for review.', self.name))
+            return True
         if self.state != 'approved':
-            raise UserError(_(
-                '%s has not been approved yet, so no certificate can be issued.',
-                self.name))
+              raise UserError(_(
+            '%s has not been approved yet, so no certificate can be issued.',
+            self.name))
         return True
 
     def action_mark_legacy_attached(self):
@@ -804,20 +817,30 @@ class JobproofTask(models.Model):
             'target': 'self',
         }
 
-    def certificate_pdf(self):
-        """One render, used by the preview and by the download alike.
+    # def certificate_pdf(self):
+    #     """One render, used by the preview and by the download alike.
 
-        When the checklist has a Ready Word template, that document, filled
-        with this inspection's values, is the certificate; otherwise the
-        built-in layout is used.
-        """
+    #     When the checklist has a Ready Word template, that document, filled
+    #     with this inspection's values, is the certificate; otherwise the
+    #     built-in layout is used.
+    #     """
+    #     self.ensure_one()
+    #     self._assert_issuable()
+    #     filename = '%s.pdf' % (self.name or 'checklist').replace('/', '-')
+    #     if self._document_template():
+    #         return docx_to_pdf(self.certificate_docx()[0]), filename
+    #     pdf, _kind = self.env['ir.actions.report'].sudo()._render_qweb_pdf(
+    #         'jobproof.action_report_checklist', self.ids)
+    #     return pdf, filename
+
+    def certificate_pdf(self, preview=False):
         self.ensure_one()
-        self._assert_issuable()
+        self._assert_issuable(preview=preview)
         filename = '%s.pdf' % (self.name or 'checklist').replace('/', '-')
         if self._document_template():
-            return docx_to_pdf(self.certificate_docx()[0]), filename
+          return docx_to_pdf(self.certificate_docx(preview=preview)[0]), filename
         pdf, _kind = self.env['ir.actions.report'].sudo()._render_qweb_pdf(
-            'jobproof.action_report_checklist', self.ids)
+        'jobproof.action_report_checklist', self.ids)
         return pdf, filename
 
     def _compute_has_document_template(self):
@@ -836,22 +859,38 @@ class JobproofTask(models.Model):
         return (templates.filtered(lambda t: t.document_type == 'report')
                 or templates)[:1]
 
-    def certificate_docx(self):
-        """The Word template filled with this inspection's values."""
+    # def certificate_docx(self):
+    #     """The Word template filled with this inspection's values."""
+    #     self.ensure_one()
+    #     self._assert_issuable()
+    #     template = self._document_template()
+    #     if not template:
+    #         raise UserError(_('No Word report template is set up for the checklist of %s.', self.name))
+
+    #     remarks_by_code = {
+    #     a.question_id.code: (a.remark or '') 
+    #     for a in self.answer_ids if a.question_id.code
+    #     }
+       
+    #     content = fill_docx(template._document_bytes(), self._document_values(template),
+    #                         signatures=self._signature_blocks(template),remarks_by_code=remarks_by_code)
+    #     return content, '%s.docx' % (self.name or 'checklist').replace('/', '-')
+
+    def certificate_docx(self, preview=False):
         self.ensure_one()
-        self._assert_issuable()
+        self._assert_issuable(preview=preview)
         template = self._document_template()
         if not template:
             raise UserError(_('No Word report template is set up for the checklist of %s.', self.name))
-
         remarks_by_code = {
-        a.question_id.code: (a.remark or '') 
+        a.question_id.code: (a.remark or '')
         for a in self.answer_ids if a.question_id.code
         }
-       
         content = fill_docx(template._document_bytes(), self._document_values(template),
-                            signatures=self._signature_blocks(template),remarks_by_code=remarks_by_code)
+                        signatures=self._signature_blocks(template),
+                        remarks_by_code=remarks_by_code)
         return content, '%s.docx' % (self.name or 'checklist').replace('/', '-')
+
 
     def _inspector_signature(self):
         """The signature of whoever did this inspection.

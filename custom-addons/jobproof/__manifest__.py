@@ -61,6 +61,7 @@
         'web.assets_frontend': [
             'jobproof/static/src/css/jobproof_portal.css',
             'jobproof/static/src/js/jobproof_portal.js',
+            'jobproof/static/src/js/portal_review.js',
         ],
     },
     'installable': True,

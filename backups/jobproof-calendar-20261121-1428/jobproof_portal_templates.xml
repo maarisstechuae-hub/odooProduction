@@ -495,7 +495,7 @@
 
                 <div class="o_jp_ws_actions o_jp_ws_actions--sticky">
                     <button type="submit" name="save_draft" value="1"
-                            class="o_jp_ws_btn o_jp_ws_btn--ghost"><i class="fa fa-floppy-o"/> Save draft</button>
+                            class="o_jp_ws_btn o_jp_ws_btn--ghost"><i class="fa fa-floppy-o"/> Save draft1</button>
                     <button type="submit" name="submit_for_approval" value="1"
                             class="o_jp_ws_btn" data-jp-submit="1"><i class="fa fa-paper-plane"/> Submit for approval</button>
                 </div>

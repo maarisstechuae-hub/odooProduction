@@ -263,42 +263,42 @@ class JobproofPortal(http.Controller):
             review=bool(review),
             copied=copied and task._previous_inspection(), error=error))
 
-@http.route('/jobproof/task/<int:task_id>/save', type='http',
-            auth='public', methods=['POST'], website=True, csrf=True)
-@portal_inspector_required
-def task_save(self, employee, task_id, **post):
-    task = self._task_for(employee, task_id)
-    if not task:
-        return request.redirect('/jobproof/tasks')
-    if task.state not in ('in_progress', 'rejected', 'assigned'):
-        return request.redirect('/jobproof/task/%s' % task.id)
+    @http.route('/jobproof/task/<int:task_id>/save', type='http',
+                auth='public', methods=['POST'], website=True, csrf=True)
+    @portal_inspector_required
+    def task_save(self, employee, task_id, **post):
+        task = self._task_for(employee, task_id)
+        if not task:
+            return request.redirect('/jobproof/tasks')
+        if task.state not in ('in_progress', 'rejected', 'assigned'):
+            return request.redirect('/jobproof/task/%s' % task.id)
 
-    submit = bool(post.get('submit_for_approval'))
-    review = bool(post.get('review_document'))
-    try:
-        with request.env.cr.savepoint():
-            payload = self._read_post(task, post)
-            task._apply_mobile_payload(payload)
-            if submit:
-                task.action_submit()
-            else:
-                # Save draft and Review document both save the draft
-                task.action_save_draft()
-    except UserError as exc:
-        return request.render('jobproof.portal_task_form', self._values(
-            employee, tab=None, counts=self._counts(self._my_tasks(employee)),
-            task=task, sections=task.answers_by_section(), error=str(exc)))
-    except Exception as exc:  # noqa: BLE001 - never show a 500 to a visitor
-        _logger.exception('Portal save failed for task %s', task_id)
-        return request.render('jobproof.portal_task_form', self._values(
-            employee, tab=None, counts=self._counts(self._my_tasks(employee)),
-            task=task, sections=task.answers_by_section(),
-            error=_('Could not save: %s', exc)))
+        submit = bool(post.get('submit_for_approval'))
+        review = bool(post.get('review_document'))
+        try:
+            with request.env.cr.savepoint():
+                payload = self._read_post(task, post)
+                task._apply_mobile_payload(payload)
+                if submit:
+                    task.action_submit()
+                else:
+                    # Save draft and Review document both save the draft
+                    task.action_save_draft()
+        except UserError as exc:
+            return request.render('jobproof.portal_task_form', self._values(
+                employee, tab=None, counts=self._counts(self._my_tasks(employee)),
+                task=task, sections=task.answers_by_section(), error=str(exc)))
+        except Exception as exc:  # noqa: BLE001 - never show a 500 to a visitor
+            _logger.exception('Portal save failed for task %s', task_id)
+            return request.render('jobproof.portal_task_form', self._values(
+                employee, tab=None, counts=self._counts(self._my_tasks(employee)),
+                task=task, sections=task.answers_by_section(),
+                error=_('Could not save: %s', exc)))
 
-    if submit:
-        return request.redirect('/jobproof/tasks?submitted=%s' % task.id)
-    return request.redirect('/jobproof/task/%s/fill?saved=1%s' % (
-        task.id, '&review=1' if review else ''))
+        if submit:
+            return request.redirect('/jobproof/tasks?submitted=%s' % task.id)
+        return request.redirect('/jobproof/task/%s/fill?saved=1%s' % (
+            task.id, '&review=1' if review else ''))
 
     @http.route('/jobproof/task/<int:task_id>/discard', type='http',
                 auth='public', methods=['POST'], website=True, csrf=True)

@@ -237,12 +237,17 @@ class _Filler:
         if not nodes:
             return False
         full = ''.join(n.text or '' for n in nodes)
-        matches = [m for m in PLACEHOLDER.finditer(full) if self.value_for(m.group(1)) is not None]
+        matches = list(PLACEHOLDER.finditer(full))
         if not matches:
             return False
         for match in reversed(matches):
             value = self.value_for(match.group(1))
-            text_value = '' if isinstance(value, DocxImage) else str(value).replace('\n', ' / ')
+            if value is None:
+                text_value = ''
+            elif isinstance(value, DocxImage):
+                text_value = ''
+            else:
+                text_value = str(value).replace('\n', ' / ')
             texts = [n.text or '' for n in nodes]
             starts, position = [], 0
             for text in texts:
@@ -274,6 +279,7 @@ class _Filler:
                     rel_id, width, height = image
                     run.addnext(_drawing_run(rel_id, 9000 + self.counter, width, height))
         return True
+    
     def _fill_table_row_remarks(self, root):
         """Replace {{default_remark}} per row with the matching question's remark."""
         changed = False

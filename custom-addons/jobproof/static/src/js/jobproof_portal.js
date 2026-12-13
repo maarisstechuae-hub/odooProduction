@@ -145,6 +145,11 @@
                 submitting = false;
             });
         });
+         form.querySelectorAll("button[name=review_document]").forEach((button) => {
+            button.addEventListener("click", () => {
+                submitting = false;
+            });
+        });
         form.addEventListener("submit", (event) => {
             form.querySelectorAll(".o_jp_ws_q--missing").forEach((q) => q.classList.remove("o_jp_ws_q--missing"));
             if (!submitting) {

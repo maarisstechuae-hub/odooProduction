@@ -963,6 +963,7 @@ class JobproofTask(models.Model):
         answers = {a.question_id.code: a for a in task.answer_ids}
         values = {}
         for line in template.placeholder_ids:
+            values[line.key] = ''
             if line.mapping_type == 'system' and line.system_field:
                 values[line.key] = system.get(line.system_field, '')
             elif line.mapping_type == 'field' and line.question_id:
@@ -976,7 +977,7 @@ class JobproofTask(models.Model):
                 elif answer.question_type == 'date':
                     values[line.key] = fmt(answer.value_date)
                 elif answer.question_type == 'checklist_item':
-                    values[line.key] = self._format_checklist_item_for_docx(answer)    
+                    values[line.key] = self._format_checklist_item_for_docx(answer)
                 else:
                     values[line.key] = answer.as_text()
         return values

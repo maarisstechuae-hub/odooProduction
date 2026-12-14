@@ -12,10 +12,10 @@
                 <header class="o_jp_ws_bar">
                     <div class="o_jp_ws_bar_in">
                         <a href="/jobproof/tasks" class="o_jp_ws_brand">
-                            <img src="/jobproof/static/src/img/siteproof_logo.png"
+                            <img src="/jobproof/static/src/img/alliance-infinity-logo.png"
                                  alt="" class="o_jp_ws_logo"/>
                             <span>
-                                <b>SiteProof</b>
+                                <b>Alliance Infinite</b>
                                 <small>Field Inspection Platform</small>
                             </span>
                         </a>
@@ -54,15 +54,15 @@
 
     <template id="portal_login" name="SiteProof Sign In">
         <t t-call="web.frontend_layout">
-            <t t-set="title">SiteProof Sign In</t>
+            <t t-set="title">Alliance Infinite Sign In</t>
             <t t-set="no_header" t-value="True"/>
             <t t-set="no_footer" t-value="True"/>
             <div class="o_jp_ws o_jp_ws_login_wrap">
                 <div class="o_jp_ws_login">
                     <div class="o_jp_ws_login_brand">
-                        <img src="/jobproof/static/src/img/siteproof_logo.png" alt=""
+                        <img src="/jobproof/static/src/img/alliance-infinity-logo.png" alt=""
                              class="o_jp_ws_logo o_jp_ws_logo--lg"/>
-                        <h1>SiteProof</h1>
+                        <h1>Alliance Infinite</h1>
                         <p>Field Inspection Platform</p>
                     </div>
                     <div class="o_jp_ws_card">
@@ -84,7 +84,7 @@
                         </form>
                     </div>
                     <p class="o_jp_ws_foot">
-                        Use the same username and password as the SiteProof app on your phone.
+                        Use the same username and password as the Alliance Infinite app on your phone.
                     </p>
                 </div>
             </div>

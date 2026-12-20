@@ -195,13 +195,13 @@ class JobproofTask(models.Model):
                 ('inspection_date', '=', task.inspection_date),
                 ('state', '!=', 'cancelled'),
             ])
-            if count > limit:
-                raise ValidationError(_(
-                    'Assign someone else. %(inspector)s already has %(count)s '
-                    'inspections on %(date)s, and one inspector can be given '
-                    'at most %(limit)s a day.',
-                    inspector=task.inspector_id.sudo().name, count=count - 1,
-                    date=task.inspection_date.strftime('%d/%m/%Y'), limit=limit))
+            # if count > limit:
+            #     raise ValidationError(_(
+            #         'Assign someone else. %(inspector)s already has %(count)s '
+            #         'inspections on %(date)s, and one inspector can be given '
+            #         'at most %(limit)s a day.',
+            #         inspector=task.inspector_id.sudo().name, count=count - 1,
+            #         date=task.inspection_date.strftime('%d/%m/%Y'), limit=limit))
 
     def _inspector_load(self, inspector, day):
         """Inspections already planned for `inspector` on `day`, this one aside."""
@@ -1111,6 +1111,38 @@ class JobproofTask(models.Model):
                 continue
             if not task.inspector_id:
                 raise UserError(_("Please assign an Inspector before releasing this inspection."))
+            if not task.inspection_date:
+                raise UserError(_("Please set the Date of Inspection before releasing."))
+
+            # --- NEW: Soft-warning check for daily limit ---
+            if not self.env.context.get('skip_daily_limit_warning'):
+                limit = self._daily_limit()
+                if limit:
+                    count = self.sudo().search_count([
+                        ('inspector_id', '=', task.inspector_id.id),
+                        ('inspection_date', '=', task.inspection_date),
+                        ('state', '!=', 'cancelled'),
+                    ])
+                    if count > limit:
+                        wizard = self.env['jobproof.release.confirm.wizard'].create({
+                            'task_id': task.id,
+                            'message': _(
+                                '- %(inspector)s has %(count)s inspections on %(date)s (limit: %(limit)s).',
+                                inspector=task.inspector_id.sudo().name,
+                                count=count,
+                                date=task.inspection_date.strftime('%d/%m/%Y'),
+                                limit=limit,
+                            ),
+                        })
+                        return {
+                            'type': 'ir.actions.act_window',
+                            'name': _('Daily Limit Warning'),
+                            'res_model': 'jobproof.release.confirm.wizard',
+                            'view_mode': 'form',
+                            'res_id': wizard.id,
+                            'target': 'new',
+                        }
+            # -----------------------------------------------
 
             task.write({'state': 'assigned'})
 

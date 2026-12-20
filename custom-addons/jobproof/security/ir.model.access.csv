@@ -42,3 +42,5 @@ acc_doc_placeholder_mgmt,document.placeholder management,model_jobproof_document
 acc_mobile_user_wiz,mobile.user.wizard,model_jobproof_mobile_user_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
 acc_reassign_wiz,task.reassign.wizard,model_jobproof_task_reassign_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
 acc_reschedule_wiz,task.reschedule.wizard,model_jobproof_task_reschedule_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_release_confirm_wiz,release.confirm.wizard,model_jobproof_release_confirm_wizard,jobproof.group_jobproof_coordinator,1,1,1,1
+acc_release_confirm_wiz_mgr,release.confirm.wizard manager,model_jobproof_release_confirm_wizard,jobproof.group_jobproof_manager,1,1,1,1

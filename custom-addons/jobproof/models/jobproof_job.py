@@ -182,6 +182,47 @@ class JobproofJob(models.Model):
                 raise UserError(_(
                     'Name the operator on these operator checklists: %s',
                     ', '.join(no_operator.mapped('name'))))
+
+            # --- NEW: Soft-warning check for daily limit ---
+            if not self.env.context.get('skip_daily_limit_warning'):
+                Task = self.env['jobproof.task']
+                limit = Task._daily_limit()
+                if limit:
+                    seen = set()
+                    warnings = []
+                    for task in live:
+                        key = (task.inspector_id.id, task.inspection_date)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        count = Task.sudo().search_count([
+                            ('inspector_id', '=', task.inspector_id.id),
+                            ('inspection_date', '=', task.inspection_date),
+                            ('state', '!=', 'cancelled'),
+                        ])
+                        if count > limit:
+                            warnings.append(_(
+                                '- %(inspector)s has %(count)s inspections on %(date)s (limit: %(limit)s).',
+                                inspector=task.inspector_id.sudo().name,
+                                count=count,
+                                date=task.inspection_date.strftime('%d/%m/%Y'),
+                                limit=limit,
+                            ))
+                    if warnings:
+                        wizard = self.env['jobproof.release.confirm.wizard'].create({
+                            'job_id': job.id,
+                            'message': '\n'.join(warnings),
+                        })
+                        return {
+                            'type': 'ir.actions.act_window',
+                            'name': _('Daily Limit Warning'),
+                            'res_model': 'jobproof.release.confirm.wizard',
+                            'view_mode': 'form',
+                            'res_id': wizard.id,
+                            'target': 'new',
+                        }
+            # -----------------------------------------------
+
             live._issue_checklist()
             live.write({'state': 'assigned'})
             job.write({'state': 'assigned'})
@@ -291,3 +332,18 @@ class JobproofJob(models.Model):
                 if tail.isdigit():
                     used.append(int(tail))
         return '%s%03d' % (prefix, (max(used) + 1) if used else 1)
+
+class JobproofReleaseConfirmWizard(models.TransientModel):
+    _name = 'jobproof.release.confirm.wizard'
+    _description = 'Confirm Release Over Daily Limit'
+
+    job_id = fields.Many2one('jobproof.job', readonly=True)
+    task_id = fields.Many2one('jobproof.task', readonly=True)
+    message = fields.Text(string='Warning', readonly=True)
+
+    def action_confirm_yes(self):
+        """User clicked Yes -> proceed with releasing the job or task."""
+        self.ensure_one()
+        if self.task_id:
+            return self.task_id.with_context(skip_daily_limit_warning=True).action_release_to_inspector()
+        return self.job_id.with_context(skip_daily_limit_warning=True).action_confirm()

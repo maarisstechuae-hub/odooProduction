@@ -99,6 +99,7 @@
                                             <field name="question_type"/>
                                             <field name="options"
                                                  readonly="question_type not in ('select', 'checklist_item')"
+                                                 required="question_type in ('select', 'checklist_item')"
                                                  placeholder="e.g. 6 Month, 12 Month, 2 Year"/>
                                             <field name="required"/>
                                             <field name="allow_remark" optional="show"/>

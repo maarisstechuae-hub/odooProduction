@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import subprocess
+import shutil
 import tempfile
 import zipfile
 from pathlib import Path
@@ -155,6 +156,11 @@ class _Filler:
         if self.remarks_by_code and part == 'word/document.xml':
             if self._fill_table_row_remarks(root):
                 changed = True
+        if part == 'word/document.xml':
+            if self._fill_split_checkbox_cells(root):
+                changed = True      
+            if self._fill_char_box_cells(root):
+                changed = True      
         for paragraph in root.iter('{%s}p' % W):
             if self.fill_paragraph(part, paragraph):
                 changed = True
@@ -289,7 +295,8 @@ class _Filler:
             # Identify which question code placeholder sits in this row
             matched_code = None
             for code in self.remarks_by_code:
-                if f'{{{{{code}}}}}' in row_text:
+                if f'{{{{{code}}}}}' in row_text or re.search(
+                   r'\{\{\s*%s(?:_split_\d+|_box)\s*\}\}' % re.escape(code), row_text):
                     matched_code = code
                     break
 
@@ -317,6 +324,299 @@ class _Filler:
 
         return changed
 
+    def _fill_split_checkbox_cells(self, root):
+        """Unmerge a <w:tc> that already spans `cols` columns (e.g. merged OK+REPAIR)
+        into `cols` real sibling <w:tc> cells without shifting any other row."""
+        changed = False
+        w_ns = '{%s}' % W
+        for tbl in list(root.iter(f'{w_ns}tbl')):
+            rows = list(tbl.findall(f'{w_ns}tr'))
+            if not rows:
+                continue
+
+            # Read existing grid column widths so the new unmerged cells match the header
+            tblGrid = tbl.find(f'{w_ns}tblGrid')
+            grid_widths = []
+            if tblGrid is not None:
+                for gc in tblGrid.findall(f'{w_ns}gridCol'):
+                    w_val = gc.get(f'{w_ns}w')
+                    grid_widths.append(int(w_val) if (w_val or '').isdigit() else 1200)
+
+            for tr in rows:
+                col_idx = 0
+                for tc in list(tr.findall(f'{w_ns}tc')):
+                    tcPr = tc.find(f'{w_ns}tcPr')
+                    gs_el = tcPr.find(f'{w_ns}gridSpan') if tcPr is not None else None
+                    span = int(gs_el.get(f'{w_ns}val')) if (gs_el is not None and (gs_el.get(f'{w_ns}val') or '').isdigit()) else 1
+
+                    cell_text = _text(tc)
+                    matched_val = None
+                    for match in PLACEHOLDER.finditer(cell_text):
+                        val = self.value_for(match.group(1))
+                        if isinstance(val, dict) and val.get('__split_checkboxes__'):
+                            matched_val = val
+                            break
+
+                    if matched_val:
+                        items = matched_val.get('items', [])
+                        cols = max(int(matched_val.get('cols', 2)), 1)
+
+                        # Use the exact widths of the existing header columns under this span
+                        if col_idx + cols <= len(grid_widths):
+                            col_widths = grid_widths[col_idx:col_idx + cols]
+                        else:
+                            tcW = tcPr.find(f'{w_ns}tcW') if tcPr is not None else None
+                            total_w = int(tcW.get(f'{w_ns}w')) if (tcW is not None and (tcW.get(f'{w_ns}w') or '').isdigit()) else 2400
+                            col_widths = [max(total_w // cols, 400)] * cols
+
+                        self._split_tc_into_siblings(tr, tc, items, cols, col_widths)
+                        changed = True
+                        col_idx += max(span, cols)
+                        continue
+
+                    col_idx += span
+
+        return changed
+
+    def _split_tc_into_siblings(self, tr, tc, items, cols=2, col_widths=None):
+        """Replace one merged <w:tc> with `cols` real sibling <w:tc> cells."""
+        w_ns = '{%s}' % W
+        tcPr = tc.find(f'{w_ns}tcPr')
+        if not col_widths:
+            tcW = tcPr.find(f'{w_ns}tcW') if tcPr is not None else None
+            total_w = int(tcW.get(f'{w_ns}w')) if (tcW is not None and (tcW.get(f'{w_ns}w') or '').isdigit()) else 2400
+            col_widths = [max(total_w // cols, 400)] * cols
+
+        insert_pos = list(tr).index(tc)
+        tr.remove(tc)
+
+        for col_i in range(cols):
+            new_tc = etree.Element(f'{w_ns}tc')
+            if tcPr is not None:
+                new_tcPr = etree.fromstring(etree.tostring(tcPr))
+            else:
+                new_tcPr = etree.Element(f'{w_ns}tcPr')
+
+            # Remove gridSpan so each cell occupies exactly 1 column under OK / REPAIR
+            old_gs = new_tcPr.find(f'{w_ns}gridSpan')
+            if old_gs is not None:
+                new_tcPr.remove(old_gs)
+
+            # Match exact width of the column above it
+            new_tcW = new_tcPr.find(f'{w_ns}tcW')
+            if new_tcW is None:
+                new_tcW = etree.SubElement(new_tcPr, f'{w_ns}tcW')
+            new_tcW.set(f'{w_ns}w', str(col_widths[col_i]))
+            new_tcW.set(f'{w_ns}type', 'dxa')
+
+            new_tc.append(new_tcPr)
+
+            col_items = [items[idx] for idx in range(col_i, len(items), cols)]
+            if not col_items:
+                etree.SubElement(new_tc, f'{w_ns}p')
+            else:
+                for label, checked in col_items:
+                    p = etree.SubElement(new_tc, f'{w_ns}p')
+                    box = '\u2611 ' if checked else '\u2610 '
+
+                    r_box = etree.SubElement(p, f'{w_ns}r')
+                    rPr = etree.SubElement(r_box, f'{w_ns}rPr')
+                    rFonts = etree.SubElement(rPr, f'{w_ns}rFonts')
+                    rFonts.set(f'{w_ns}ascii', 'DejaVu Sans')
+                    rFonts.set(f'{w_ns}hAnsi', 'DejaVu Sans')
+                    t_box = etree.SubElement(r_box, f'{w_ns}t')
+                    t_box.set(XML_SPACE, 'preserve')
+                    t_box.text = box
+
+                    r_lbl = etree.SubElement(p, f'{w_ns}r')
+                    t_lbl = etree.SubElement(r_lbl, f'{w_ns}t')
+                    t_lbl.text = label
+
+            tr.insert(insert_pos + col_i, new_tc)
+
+    def _render_split_checkboxes_in_cell(self, tc, items, cols=2):
+        """Replace cell content with a nested `cols`-column table of checkboxes."""
+        w_ns = '{%s}' % W
+        tcPr = tc.find(f'{w_ns}tcPr')
+        tcW = tcPr.find(f'{w_ns}tcW') if tcPr is not None else None
+        total_w = int(tcW.get(f'{w_ns}w')) if (tcW is not None and (tcW.get(f'{w_ns}w') or '').isdigit()) else 3000
+        col_w = max(total_w // max(cols, 1), 600)
+
+        # Keep tcPr, remove existing cell content
+        for child in list(tc):
+            if child.tag != f'{w_ns}tcPr':
+                tc.remove(child)
+
+        # Remove inner cell margins so nested borders align flush
+        if tcPr is None:
+            tcPr = etree.SubElement(tc, f'{w_ns}tcPr')
+        tcMar = tcPr.find(f'{w_ns}tcMar')
+        if tcMar is not None:
+            tcPr.remove(tcMar)
+        tcMar = etree.SubElement(tcPr, f'{w_ns}tcMar')
+        for side in ('top', 'left', 'bottom', 'right'):
+            m = etree.SubElement(tcMar, f'{w_ns}{side}')
+            m.set(f'{w_ns}w', '0')
+            m.set(f'{w_ns}type', 'dxa')
+
+        # Build nested table
+        tbl = etree.SubElement(tc, f'{w_ns}tbl')
+        tblPr = etree.SubElement(tbl, f'{w_ns}tblPr')
+        tblW = etree.SubElement(tblPr, f'{w_ns}tblW')
+        tblW.set(f'{w_ns}w', str(total_w))
+        tblW.set(f'{w_ns}type', 'dxa')
+
+        tblBorders = etree.SubElement(tblPr, f'{w_ns}tblBorders')
+        for bname in ('top', 'left', 'bottom', 'right', 'insideH'):
+            b = etree.SubElement(tblBorders, f'{w_ns}{bname}')
+            b.set(f'{w_ns}val', 'none')
+        insideV = etree.SubElement(tblBorders, f'{w_ns}insideV')
+        insideV.set(f'{w_ns}val', 'single')
+        insideV.set(f'{w_ns}sz', '4')
+        insideV.set(f'{w_ns}color', 'D0D5DD')
+
+        tblGrid = etree.SubElement(tbl, f'{w_ns}tblGrid')
+        for _ in range(cols):
+            gc = etree.SubElement(tblGrid, f'{w_ns}gridCol')
+            gc.set(f'{w_ns}w', str(col_w))
+
+        for i in range(0, len(items), cols):
+            tr = etree.SubElement(tbl, f'{w_ns}tr')
+            chunk = items[i:i + cols]
+            for j in range(cols):
+                sub_tc = etree.SubElement(tr, f'{w_ns}tc')
+                sub_tcPr = etree.SubElement(sub_tc, f'{w_ns}tcPr')
+                sub_w = etree.SubElement(sub_tcPr, f'{w_ns}tcW')
+                sub_w.set(f'{w_ns}w', str(col_w))
+                sub_w.set(f'{w_ns}type', 'dxa')
+
+                p = etree.SubElement(sub_tc, f'{w_ns}p')
+                if j < len(chunk):
+                    label, checked = chunk[j]
+                    box = '\u2611 ' if checked else '\u2610 '
+
+                    r_box = etree.SubElement(p, f'{w_ns}r')
+                    rPr = etree.SubElement(r_box, f'{w_ns}rPr')
+                    rFonts = etree.SubElement(rPr, f'{w_ns}rFonts')
+                    rFonts.set(f'{w_ns}ascii', 'DejaVu Sans')
+                    rFonts.set(f'{w_ns}hAnsi', 'DejaVu Sans')
+                    t_box = etree.SubElement(r_box, f'{w_ns}t')
+                    t_box.set(XML_SPACE, 'preserve')
+                    t_box.text = box
+
+                    r_lbl = etree.SubElement(p, f'{w_ns}r')
+                    t_lbl = etree.SubElement(r_lbl, f'{w_ns}t')
+                    t_lbl.text = label
+
+        # Word requires a trailing paragraph after a nested table inside <w:tc>
+        trailing_p = etree.SubElement(tc, f'{w_ns}p')
+        pPr = etree.SubElement(trailing_p, f'{w_ns}pPr')
+        spacing = etree.SubElement(pPr, f'{w_ns}spacing')
+        spacing.set(f'{w_ns}before', '0')
+        spacing.set(f'{w_ns}after', '0')
+        spacing.set(f'{w_ns}line', '20')
+        spacing.set(f'{w_ns}lineRule', 'exact')    
+    
+    def _fill_char_box_cells(self, root):
+     """Find paragraphs containing a *_box placeholder and replace them
+     with a row of single-character bordered boxes (e.g. [1][3][5][6][7])."""
+     changed = False
+     w_ns = '{%s}' % W
+     for p in list(root.iter(f'{w_ns}p')):
+         p_text = _text(p)
+         matched_val = None
+         for match in PLACEHOLDER.finditer(p_text):
+             val = self.value_for(match.group(1))
+             if isinstance(val, dict) and val.get('__char_boxes__'):
+                 matched_val = val
+                 break
+         if matched_val:
+             self._replace_paragraph_with_char_boxes(p, matched_val.get('chars', []))
+             changed = True
+     return changed
+
+    def _replace_paragraph_with_char_boxes(self, p, chars, box_size_dxa=380):
+     """Replace paragraph `p` with a 1-row inline table where each character
+     sits centered inside its own bordered square box."""
+     w_ns = '{%s}' % W
+     parent = p.getparent()
+     if parent is None:
+         return
+
+     if not chars:
+         for t in p.iter(f'{w_ns}t'):
+             t.text = ''
+         return
+
+     tbl = etree.Element(f'{w_ns}tbl')
+     tblPr = etree.SubElement(tbl, f'{w_ns}tblPr')
+
+     # Auto width based on number of boxes
+     tblW = etree.SubElement(tblPr, f'{w_ns}tblW')
+     tblW.set(f'{w_ns}w', str(box_size_dxa * len(chars)))
+     tblW.set(f'{w_ns}type', 'dxa')
+
+     # Crisp dark border around every box
+     tblBorders = etree.SubElement(tblPr, f'{w_ns}tblBorders')
+     for bname in ('top', 'left', 'bottom', 'right', 'insideV'):
+         b = etree.SubElement(tblBorders, f'{w_ns}{bname}')
+         b.set(f'{w_ns}val', 'single')
+         b.set(f'{w_ns}sz', '6')      # 0.75pt border
+         b.set(f'{w_ns}space', '0')
+         b.set(f'{w_ns}color', '000000')
+     insideH = etree.SubElement(tblBorders, f'{w_ns}insideH')
+     insideH.set(f'{w_ns}val', 'none')
+
+     # Zero cell padding so numbers center tightly
+     tblCellMar = etree.SubElement(tblPr, f'{w_ns}tblCellMar')
+     for side in ('top', 'left', 'bottom', 'right'):
+         m = etree.SubElement(tblCellMar, f'{w_ns}{side}')
+         m.set(f'{w_ns}w', '40' if side in ('top', 'bottom') else '0')
+         m.set(f'{w_ns}type', 'dxa')
+
+     tblGrid = etree.SubElement(tbl, f'{w_ns}tblGrid')
+     for _ in chars:
+         gc = etree.SubElement(tblGrid, f'{w_ns}gridCol')
+         gc.set(f'{w_ns}w', str(box_size_dxa))
+
+     tr = etree.SubElement(tbl, f'{w_ns}tr')
+     for ch in chars:
+         tc = etree.SubElement(tr, f'{w_ns}tc')
+         tcPr = etree.SubElement(tc, f'{w_ns}tcPr')
+         tcW = etree.SubElement(tcPr, f'{w_ns}tcW')
+         tcW.set(f'{w_ns}w', str(box_size_dxa))
+         tcW.set(f'{w_ns}type', 'dxa')
+         vAlign = etree.SubElement(tcPr, f'{w_ns}vAlign')
+         vAlign.set(f'{w_ns}val', 'center')
+
+         box_p = etree.SubElement(tc, f'{w_ns}p')
+         pPr = etree.SubElement(box_p, f'{w_ns}pPr')
+         jc = etree.SubElement(pPr, f'{w_ns}jc')
+         jc.set(f'{w_ns}val', 'center')
+         spacing = etree.SubElement(pPr, f'{w_ns}spacing')
+         spacing.set(f'{w_ns}before', '0')
+         spacing.set(f'{w_ns}after', '0')
+
+         r = etree.SubElement(box_p, f'{w_ns}r')
+         rPr = etree.SubElement(r, f'{w_ns}rPr')
+         etree.SubElement(rPr, f'{w_ns}b')  # Bold digit/letter
+         t = etree.SubElement(r, f'{w_ns}t')
+         t.text = ch
+
+     insert_pos = list(parent).index(p)
+     parent.insert(insert_pos, tbl)
+     parent.remove(p)
+
+     # Word requires a trailing paragraph after a table inside a <w:tc>
+     if parent.tag == f'{w_ns}tc':
+         trailing_p = etree.Element(f'{w_ns}p')
+         pPr = etree.SubElement(trailing_p, f'{w_ns}pPr')
+         spacing = etree.SubElement(pPr, f'{w_ns}spacing')
+         spacing.set(f'{w_ns}before', '0')
+         spacing.set(f'{w_ns}after', '0')
+         spacing.set(f'{w_ns}line', '20')
+         spacing.set(f'{w_ns}lineRule', 'exact')
+         parent.insert(insert_pos + 1, trailing_p)
 
 def fill_docx(content, values, signatures=(), remarks_by_code=None):
     """Return the .docx `content` with every known {{placeholder}} filled in.
@@ -372,8 +672,12 @@ def docx_to_pdf(content, timeout=120):
         source = os.path.join(folder, 'report.docx')
         with open(source, 'wb') as handle:
             handle.write(content)
+        soffice = shutil.which('soffice') or (
+          r'C:\Program Files\LibreOffice\program\soffice.exe'
+          if os.path.exists(r'C:\Program Files\LibreOffice\program\soffice.exe')
+          else 'soffice')    
         command = [
-            'soffice', '--headless', '--norestore', '--nologo', '--nodefault',
+            soffice, '--headless', '--norestore', '--nologo', '--nodefault',
             '-env:UserInstallation=%s' % Path(folder, 'profile').as_uri(),
             '--convert-to', 'pdf', '--outdir', folder, source,
         ]

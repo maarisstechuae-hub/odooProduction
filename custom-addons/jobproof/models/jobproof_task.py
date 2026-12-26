@@ -1,7 +1,7 @@
 import base64
 import logging
 import time
-
+import re
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import misc
@@ -20,7 +20,8 @@ DEFAULT_DAILY_LIMIT = 5
 OPEN_STATES = ('draft', 'assigned', 'in_progress', 'rejected')
 # Before anyone has started on it, an inspection can change hands.
 REASSIGNABLE_STATES = ('draft', 'assigned')
-
+SPLIT_PATTERN = re.compile(r'^(?P<base>.+)_split_(?P<cols>\d+)$')
+BOX_PATTERN = re.compile(r'^(?P<base>.+)_box$')
 STATES = [
     ('draft', 'Draft'),
     ('assigned', 'Assigned'),
@@ -928,7 +929,24 @@ class JobproofTask(models.Model):
                 values[line.key] = system.get(line.system_field, '')
             elif line.mapping_type == 'field' and line.question_id:
                 answer = answers.get(line.question_id.code)
-                if not answer:
+                key_clean = (line.key or '').strip().lower()
+                split_match = SPLIT_PATTERN.match((line.key or '').strip().lower())
+                box_match = BOX_PATTERN.match(key_clean)
+                if split_match and answer:
+                    values[line.key] = {
+                        '__split_checkboxes__': True,
+                        'cols': max(int(split_match.group('cols')), 1),
+                        'items': self._checkbox_items_for_docx(answer),
+                    }
+                elif box_match and answer:
+                    raw_text = (answer.as_text() or '').strip()
+                    # Remove spaces if you want each digit/letter in its own box
+                    chars = [ch for ch in raw_text if not ch.isspace()]
+                    values[line.key] = {
+                        '__char_boxes__': True,
+                        'chars': chars,
+                    }    
+                elif not answer:
                     values[line.key] = ''
                 elif answer.question_type in IMAGE_TYPES:
                     values[line.key] = image(answer.attachment)
@@ -961,6 +979,20 @@ class JobproofTask(models.Model):
             formatted.append(f"{box}{opt}")
 
         return "   ".join(formatted) if formatted else (answer.value_text or '')
+
+    def _checkbox_items_for_docx(self, answer):
+        """Return [(label, is_checked), ...] for split checkbox rendering."""
+        question = answer.question_id
+        options = question.get_options() if hasattr(question, 'get_options') else []
+        selected = {
+            v.strip().lower()
+            for v in (answer.value_text or '').split(',')
+            if v.strip()
+        }
+        if options:
+            return [(opt.strip(), opt.strip().lower() in selected) for opt in options]
+        val = (answer.value_text or '').strip()
+        return [(val, bool(val))] if val else []
 
     def answers_by_section(self):
         """Answers grouped as the checklist reads, for the certificate."""

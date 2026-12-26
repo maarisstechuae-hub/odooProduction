@@ -11,6 +11,8 @@ from odoo.exceptions import UserError, ValidationError
 
 # {{ customer }}, {{inspection date}}, {{ hook_condition }} ...
 PLACEHOLDER = re.compile(r'\{\{\s*([^{}]+?)\s*\}\}')
+SPLIT_SUFFIX = re.compile(r'^(?P<base>.+)_split_(?P<cols>\d+)$')
+BOX_SUFFIX = re.compile(r'^(?P<base>.+)_box$')
 # Typos that look like a placeholder but will never be filled: {{name}, {name}}
 MALFORMED = re.compile(r'(?<!\{)\{\{[^{}]+\}(?!\})|(?<!\{)\{[^{}]+\}\}(?!\})')
 WORD_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -233,6 +235,13 @@ class JobproofDocumentTemplate(models.Model):
         slug = normalise(key)
         if slug in by_code:
             return {'mapping_type': 'field', 'question_id': by_code[slug].id}
+        match = SPLIT_SUFFIX.match(slug)
+        if match and match.group('base') in by_code:
+            return {'mapping_type': 'field', 'question_id': by_code[match.group('base')].id}
+        # Support {{i21_refno_box}} -> map to base checklist question i21_refno
+        box_match = BOX_SUFFIX.match(slug)
+        if box_match and box_match.group('base') in by_code:
+            return {'mapping_type': 'field', 'question_id': by_code[box_match.group('base')].id}    
         if slug in ALIAS_TO_FIELD:
             return {'mapping_type': 'system', 'system_field': ALIAS_TO_FIELD[slug]}
         if slug in by_text:
